@@ -146,13 +146,32 @@ test("A teacher deactivates and reactivates a private question", async ({
     await expect(page.locator(".bank-question")).toHaveCount(2);
     await expect(toggle).toBeChecked();
     await expect(page.getByAltText("Classroom logo")).toBeVisible();
-  } finally {
-    const current = (await (
-      await request.get(`/api/questions/${q.id}`, { headers })
-    ).json()) as BankQuestion;
-    await request.delete(`/api/questions/${q.id}`, {
-      headers,
-      data: { version: current.version },
+    const remove = page.getByRole("button", {
+      name: "Eliminar categoría UI test",
     });
+    await remove.click();
+    await expect(dialog).toContainText("Total: 2");
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.locator(".bank-question")).toHaveCount(2);
+    await remove.click();
+    await dialog.getByRole("button", { name: "Confirmar eliminación" }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await expect(
+      page.getByRole("combobox", { name: "Filtrar por categoría" }),
+    ).toHaveValue("");
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Eliminar categoría Updated topics" }),
+    ).toBeVisible();
+    await expect(remove).toHaveCount(0);
+    await expect(toggle).toHaveCount(0);
+  } finally {
+    const current = await request.get(`/api/questions/${q.id}`, { headers });
+    if (current.ok())
+      await request.delete(`/api/questions/${q.id}`, {
+        headers,
+        data: { version: (await current.json()).version },
+      });
   }
 });

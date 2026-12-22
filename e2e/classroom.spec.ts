@@ -38,16 +38,18 @@ test("A teacher and two players complete a round using the keyboard and mobile b
     readFileSync(
       "frontend/src/assets/images/Logo_Kojelo_Kuko_web.webp",
     ).toString("base64");
-  const ids: number[] = [];
+  const categories: { id: number; name: string }[] = [];
   for (const name of ["Round A", "Round B"]) {
     const category = await page.request.post("/api/categories", {
       headers,
       data: { name },
     });
+    const source = await category.json();
+    categories.push(source);
     const question = await page.request.post("/api/questions", {
       headers,
       data: {
-        categoryId: (await category.json()).id,
+        categoryId: source.id,
         statement: "Which option matches the image?",
         leftOption: "First",
         rightOption: "Second",
@@ -58,7 +60,6 @@ test("A teacher and two players complete a round using the keyboard and mobile b
       },
     });
     expect(question.status()).toBe(201);
-    ids.push((await question.json()).id);
   }
   await page.reload();
   await page.getByRole("spinbutton", { name: /Round A/ }).fill("1");
@@ -66,10 +67,10 @@ test("A teacher and two players complete a round using the keyboard and mobile b
   await page.getByLabel("Segundos por pregunta").selectOption("30");
   await page.getByRole("button", { name: "Crear partida" }).click();
   const code = await page.locator(".game-code").innerText();
-  for (const id of ids) {
-    const response = await page.request.delete("/api/questions/" + id, {
+  for (const { id, name } of categories) {
+    const response = await page.request.delete("/api/categories/" + id, {
       headers,
-      data: { version: 0 },
+      data: { name, total: 1, isPublic: false },
     });
     expect(response.ok()).toBeTruthy();
   }

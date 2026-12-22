@@ -28,6 +28,8 @@ import {
   changeQuestion,
   categorySchema,
   categoryUpdateSchema,
+  categoryDeleteSchema,
+  deleteCategory,
   createCategory,
   listCategories,
   updateCategory,
@@ -278,6 +280,19 @@ app.post(
     res
       .status(201)
       .json(await createCategory(who.id, categorySchema.parse(req.body)));
+  }),
+);
+app.delete(
+  "/api/categories/:id",
+  wrap(async (req, res) => {
+    const who = await teacherOnly(req);
+    res.json(
+      await deleteCategory(
+        who.id,
+        resourceId(req),
+        categoryDeleteSchema.parse(req.body),
+      ),
+    );
   }),
 );
 app.put(

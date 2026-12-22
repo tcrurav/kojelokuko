@@ -10,6 +10,7 @@ import QuestionEditor from "../components/QuestionEditor";
 import { ErrorBox } from "../components/ErrorBox";
 export default function Questions() {
   const [data, setData] = useState<QuestionList | null>(null);
+  const [transferKey, setTransferKey] = useState(0);
   const [categoryId, setCategoryId] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -118,6 +119,7 @@ export default function Questions() {
       ) : (
         <>
           <CategoryTransfer
+            key={transferKey}
             categories={data?.categories ?? []}
             onImported={(id) => {
               setSearch("");
@@ -130,7 +132,17 @@ export default function Questions() {
           />
           <CategoryManager
             categories={data?.categories ?? []}
-            onChange={() => setReload((n) => n + 1)}
+            onChange={(deletedId) => {
+              if (deletedId !== undefined) {
+                setNotice("");
+                setTransferKey((n) => n + 1);
+                if (categoryId === String(deletedId)) {
+                  setCategoryId("");
+                  setPage(1);
+                }
+              }
+              setReload((n) => n + 1);
+            }}
           />
           <div className="card question-toolbar">
             <label>

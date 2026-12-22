@@ -93,6 +93,17 @@ test("Private banks isolate teachers and public access is read-only and revocabl
     200,
   );
   assert.equal(await visible(), true);
+  const confirmation = { name, total: 1, isPublic: true };
+  assert.equal((await guest(categoryPath, "DELETE", confirmation)).status, 401);
+  assert.equal(
+    (await reader(categoryPath, "DELETE", confirmation)).status,
+    404,
+  );
+  assert.equal(
+    (await reader("/categories/1", "DELETE", confirmation)).status,
+    404,
+  );
+  assert.equal((await owner(categoryPath, "DELETE", {})).status, 400);
   const archive = await (await reader(exportPath)).json();
   assert.equal(archive.questions.length, 1);
   const item = archive.questions[0];
@@ -151,6 +162,46 @@ test("Private banks isolate teachers and public access is read-only and revocabl
   assert.equal(merged.questions[1].statement, "Another question");
   assert.equal(merged.questions[1].isActive, false);
   assert.equal((await owner(copyPath)).status, 404);
+  const removePath = "/categories/" + target.id;
+  const expected = { name: imported.name, total: 2, isPublic: false };
+  for (const stale of [
+    { total: 1 },
+    { isPublic: true },
+    { name: "Outdated" },
+  ]) {
+    assert.equal(
+      (await reader(removePath, "DELETE", { ...expected, ...stale })).status,
+      409,
+    );
+  }
+  const bank = await (
+    await reader("/questions?categoryId=" + target.id)
+  ).json();
+  assert.equal(bank.total, 2);
+  const summary = bank.categories.find((c: Category) => c.id === target.id);
+  assert.equal(summary.count, 1);
+  assert.equal(summary.total, 2);
+  const results = await Promise.all([
+    reader(removePath, "DELETE", expected),
+    reader(removePath, "DELETE", expected),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 404]);
+  assert.equal((await reader(copyPath)).status, 404);
+  for (const question of bank.items)
+    assert.equal((await reader("/questions/" + question.id)).status, 404);
+  const replacement = await reader("/categories", "POST", {
+    name: expected.name,
+  });
+  assert.equal(replacement.status, 201);
+  assert.equal(
+    (
+      await reader("/categories/" + (await replacement.json()).id, "DELETE", {
+        ...expected,
+        total: 0,
+      })
+    ).status,
+    200,
+  );
   assert.equal((await reader(imagePath)).status, 200);
   assert.equal((await reader(path)).status, 200);
   assert.equal((await reader("/questions", "POST", content)).status, 404);

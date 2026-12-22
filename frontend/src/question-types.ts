@@ -28,6 +28,7 @@ export interface Category {
   id: number;
   name: string;
   count: number;
+  total: number;
   owned: boolean;
   system: boolean;
   canEdit: boolean;

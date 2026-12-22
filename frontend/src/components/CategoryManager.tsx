@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { categoryLabel, type Category } from "../question-types";
 import { ErrorBox } from "./ErrorBox";
@@ -8,7 +8,7 @@ export default function CategoryManager({
   onChange,
 }: {
   categories: Category[];
-  onChange: () => void;
+  onChange: (deletedId?: number) => void;
 }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ id: number; name: string } | null>(
@@ -17,6 +17,30 @@ export default function CategoryManager({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [deleting, setDeleting] = useState<Category | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (deleting) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [deleting]);
+  async function confirmDelete() {
+    if (!deleting || busy) return;
+    const { id, name, total, isPublic } = deleting;
+    setBusy(true);
+    setDeleteError("");
+    try {
+      await api("/categories/" + id, { name, total, isPublic }, "DELETE");
+      setDeleting(null);
+      setNotice("Se ha eliminado «" + name + "» con todas sus preguntas.");
+      onChange(id);
+    } catch (e) {
+      setDeleteError((e as Error).message);
+      onChange();
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(category?: Category, newName?: string) {
     if (busy) return;
     setBusy(true);
@@ -147,9 +171,75 @@ export default function CategoryManager({
               >
                 {c.isPublic ? "Hacer privada" : "Publicar"}
               </button>
+              <button
+                type="button"
+                className="danger"
+                disabled={busy || !!editing}
+                aria-label={"Eliminar categoría " + c.name}
+                onClick={() => {
+                  setDeleteError("");
+                  setNotice("");
+                  setError("");
+                  setDeleting(c);
+                }}
+              >
+                Eliminar categoría
+              </button>
             </div>
           ),
         )}
+      <dialog
+        className="question-dialog"
+        ref={dialog}
+        aria-labelledby="delete-category-title"
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+          else setDeleting(null);
+        }}
+      >
+        <h2 id="delete-category-title">
+          ¿Eliminar la categoría «{deleting?.name}»?
+        </h2>
+        {deleting && (
+          <>
+            <p>
+              Se eliminarán todas sus preguntas del banco. Total:{" "}
+              <strong>{deleting.total}</strong> ({deleting.count} activas y{" "}
+              {deleting.total - deleting.count} inactivas).
+            </p>
+            {deleting.isPublic && (
+              <p>
+                Otros profesores dejarán de tener acceso a esta categoría
+                pública.
+              </p>
+            )}
+            <p>
+              Las partidas ya creadas conservarán sus preguntas e imágenes. Esta
+              acción no se puede deshacer.
+            </p>
+            <ErrorBox message={deleteError} />
+            <div className="question-actions">
+              <button
+                type="button"
+                className="secondary"
+                autoFocus
+                disabled={busy}
+                onClick={() => setDeleting(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="danger"
+                disabled={busy || !!deleteError}
+                onClick={() => void confirmDelete()}
+              >
+                {busy ? "Eliminando…" : "Confirmar eliminación"}
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
       <ErrorBox message={error} />
       {notice && <p role="status">{notice}</p>}
     </section>
