@@ -54,7 +54,7 @@ export interface Row {
   explanation: string;
   categoryId: number;
   categoryRecord?: CategoryEntity;
-  questionId: number;
+  questionId: number | null;
   position: number;
   gameQuestionId: number;
   answeredByPlayerId: number;
@@ -200,7 +200,7 @@ export const GameQuestion = model("GameQuestion", {
   imageId: optionalImage,
   questionSnapshot: { type: D.JSON, allowNull: false },
   gameId: integer,
-  questionId: integer,
+  questionId: { type: D.INTEGER.UNSIGNED, allowNull: true },
   position: integer,
 });
 export const TeamAnswer = model("TeamAnswer", {

@@ -30,6 +30,8 @@ export const messages: Record<string, string> = {
     "Se ha modificado esta pregunta. Vuelve a abrirla desde el listado antes de guardar o eliminar.",
   invalid_archive:
     "El archivo contiene preguntas no válidas o tiene un formato incompatible.",
+  category_delete_conflict:
+    "La categoría o el número de preguntas ha cambiado. Cancela y revisa los datos antes de volver a intentarlo.",
   category_changed:
     "La visibilidad de la categoría ha cambiado. Actualiza la página y comprueba el destino.",
   category_too_large: "Cada archivo admite hasta 1000 preguntas y 32 MiB.",

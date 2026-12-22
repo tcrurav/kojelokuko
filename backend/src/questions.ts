@@ -61,6 +61,10 @@ export const categorySchema = z
     isPublic: z.boolean().default(false),
   })
   .strict();
+export const categoryDeleteSchema = categorySchema.extend({
+  isPublic: z.boolean(),
+  total: z.number().int().nonnegative(),
+});
 export const categoryUpdateSchema = z.union([
   categorySchema.pick({ name: true }),
   z.object({ isPublic: z.boolean() }).strict(),
@@ -104,9 +108,69 @@ export async function updateCategory(
   id: number,
   change: z.infer<typeof categoryUpdateSchema>,
 ) {
-  const category = await Category.findOne({ where: { id, teacherId } });
+  return db.transaction(async (transaction) => {
+    const category = await lockOwnedCategory(teacherId, id, transaction);
+    return saveCategory(category.update(change, { transaction }));
+  });
+}
+async function lockOwnedCategory(
+  teacherId: number,
+  id: number,
+  transaction: Transaction,
+) {
+  const category = await Category.findOne({
+    where: { id, teacherId },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
   requireThat(category, "category_not_found", 404);
-  return saveCategory(category.update(change));
+  return category;
+}
+export async function deleteCategory(
+  teacherId: number,
+  id: number,
+  expected: z.infer<typeof categoryDeleteSchema>,
+) {
+  return db.transaction(async (transaction) => {
+    const category = await lockOwnedCategory(teacherId, id, transaction);
+    const rows = await Question.findAll({
+      attributes: ["id", "deletedAt", "imageId"],
+      where: { categoryId: id },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    const total = rows.filter((q) => !q.deletedAt).length;
+    requireThat(
+      category.name === expected.name &&
+        category.isPublic === expected.isPublic &&
+        total === expected.total,
+      "category_delete_conflict",
+      409,
+    );
+    const ids = rows.map((q) => q.id);
+    if (ids.length) {
+      await GameQuestion.update(
+        { questionId: null },
+        { where: { questionId: ids }, transaction },
+      );
+      await Question.destroy({ where: { categoryId: id }, transaction });
+      const images = rows.flatMap((q) => (q.imageId ? [q.imageId] : []));
+      if (images.length) {
+        const retained = await GameQuestion.findAll({
+          attributes: ["imageId"],
+          where: { imageId: images },
+          group: ["imageId"],
+          transaction,
+        });
+        const used = new Set(retained.map((q) => q.imageId));
+        const unused = images.filter((imageId) => !used.has(imageId));
+        if (unused.length)
+          await QuestionImage.destroy({ where: { id: unused }, transaction });
+      }
+    }
+    await category.destroy({ transaction });
+    return { deleted: total };
+  });
 }
 async function systemEditor(teacherId: number, transaction?: Transaction) {
   return (
@@ -131,13 +195,16 @@ export async function listCategories(teacherId: number) {
     where: {
       categoryId: categories.map((c) => c.id),
       deletedAt: null,
-      isActive: true,
     },
-    group: ["categoryId"],
+    group: ["categoryId", "isActive"],
   });
-  const active = new Map(
-    counts.map((row) => [Number(row.categoryId), Number(row.count)]),
-  );
+  const active = new Map<number, number>();
+  const totals = new Map<number, number>();
+  for (const row of counts) {
+    const id = Number(row.categoryId);
+    totals.set(id, (totals.get(id) ?? 0) + Number(row.count));
+    if (Number(row.isActive)) active.set(id, Number(row.count));
+  }
   const admin = await systemEditor(teacherId);
   return categories.map((c) => ({
     id: c.id,
@@ -147,6 +214,7 @@ export async function listCategories(teacherId: number) {
     system: c.teacherId === null,
     canEdit: editable(c, teacherId, admin),
     count: active.get(c.id) ?? 0,
+    total: totals.get(c.id) ?? 0,
   }));
 }
 function bankQuestion(q: Entity) {
@@ -211,7 +279,10 @@ async function writableCategory(
   transaction: Transaction,
   error = "category_not_found",
 ) {
-  const c = await Category.findByPk(id, { transaction });
+  const c = await Category.findByPk(id, {
+    transaction,
+    lock: transaction.LOCK.SHARE,
+  });
   requireThat(
     c &&
       editable(

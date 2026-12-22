@@ -54,6 +54,8 @@ En «Gestionar preguntas», crea una categoría privada y selecciónala al añad
 
 Elige cuántas preguntas quieres de cada categoría disponible. Deja en cero las que no quieras incluir. El servidor comprueba la disponibilidad, sortea el cupo de cada categoría sin repetir preguntas y mezcla el conjunto. El total debe estar entre 1 y 20.
 
+En «Mis categorías», pulsa «Eliminar categoría» y revisa el nombre y el recuento antes de confirmar. Solo el propietario puede eliminarla. Se borran definitivamente del banco todas sus preguntas activas e inactivas. Las partidas ya creadas conservan sus copias e imágenes. Si necesitas una copia de seguridad, exporta la categoría antes de eliminarla.
+
 ### Exportar e importar categorías
 
 En «Gestionar preguntas», elige una categoría propia o pública y pulsa «Exportar categoría». El JSON contiene todas las preguntas activas e inactivas, soluciones, explicaciones, imágenes y textos alternativos. Guárdalo en privado. Se excluyen las preguntas eliminadas y los identificadores de cuentas.
@@ -94,7 +96,7 @@ erDiagram
     QuestionImage |o..o{ GameQuestion : imageId
     Teacher ||..o{ Game : teacherId
     Game ||..o{ GameQuestion : gameId
-    Question ||..o{ GameQuestion : questionId
+    Question |o..o{ GameQuestion : questionId
     Game ||..o{ PairRequest : gameId
     Player ||..o{ PairRequest : requesterPlayerId
     Player ||..o{ PairRequest : targetPlayerId
@@ -189,7 +191,7 @@ erDiagram
     GameQuestion {
         uint id PK "AUTO_INCREMENT"
         uint gameId FK
-        uint questionId FK
+        uint questionId FK "NULL"
         uint position
         json questionSnapshot
         uint imageId FK "NULL"
@@ -218,7 +220,7 @@ erDiagram
 
 - **Category** — `UNIQUE(teacherId, name)` evita nombres repetidos para un mismo profesor. Las categorías del sistema tienen `teacherId` nulo.
 - **TeamMember** — `UNIQUE(teamId, side)` permite un jugador por lado. Además, `playerId` es único entre todos los equipos.
-- **GameQuestion** — `UNIQUE(gameId, position)` y `UNIQUE(gameId, questionId)` evitan repetir posiciones y preguntas en una partida. `questionSnapshot` conserva la pregunta, incluido el nombre de la categoría.
+- **GameQuestion** — `UNIQUE(gameId, position)` y `UNIQUE(gameId, questionId)` evitan repetir posiciones y preguntas en una partida. `questionSnapshot` conserva la pregunta, incluido el nombre de la categoría. Al eliminar la categoría, el servidor pone `questionId` a `NULL` antes de borrar las preguntas originales.
 - **TeamAnswer** — `UNIQUE(teamId, gameQuestionId)` permite como máximo una respuesta por equipo y ronda.
 
 El diagrama representa las cardinalidades de MySQL. Ni `Team.leftPlayerId` ni `Team.rightPlayerId` son únicos. MySQL admite de cero a dos filas de `TeamMember` por equipo. El backend crea los dos miembros y asigna sus lados al formar la pareja.

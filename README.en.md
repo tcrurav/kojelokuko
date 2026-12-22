@@ -54,6 +54,8 @@ Under “Gestionar preguntas”, create a private category and select it when ad
 
 Choose how many questions to draw from each available category. Leave unused categories at zero. The server checks availability, draws the requested number from each category without replacement and shuffles the combined set. The total must be between 1 and 20.
 
+In “Mis categorías”, select “Eliminar categoría” and check the name and counts before confirming. Only the owner can delete a category. This permanently deletes its active and inactive questions from the bank. Existing games retain their snapshots and images. Export the category first if you need a backup.
+
 ### Exporting and importing categories
 
 In “Gestionar preguntas”, select one of your categories or a public category and click “Exportar categoría”. The JSON contains all active and inactive questions, solutions, explanations, images and alternative text. Keep it private. Deleted questions and account identifiers are excluded.
@@ -94,7 +96,7 @@ erDiagram
     QuestionImage |o..o{ GameQuestion : imageId
     Teacher ||..o{ Game : teacherId
     Game ||..o{ GameQuestion : gameId
-    Question ||..o{ GameQuestion : questionId
+    Question |o..o{ GameQuestion : questionId
     Game ||..o{ PairRequest : gameId
     Player ||..o{ PairRequest : requesterPlayerId
     Player ||..o{ PairRequest : targetPlayerId
@@ -189,7 +191,7 @@ erDiagram
     GameQuestion {
         uint id PK "AUTO_INCREMENT"
         uint gameId FK
-        uint questionId FK
+        uint questionId FK "NULL"
         uint position
         json questionSnapshot
         uint imageId FK "NULL"
@@ -218,7 +220,7 @@ erDiagram
 
 - **Category** — `UNIQUE(teacherId, name)` prevents duplicate names per teacher. System categories have a null `teacherId`.
 - **TeamMember** — `UNIQUE(teamId, side)` allows one player per side. `playerId` is also unique across teams.
-- **GameQuestion** — `UNIQUE(gameId, position)` and `UNIQUE(gameId, questionId)` prevent repeated positions and questions within a game. `questionSnapshot` preserves the question, including the category name.
+- **GameQuestion** — `UNIQUE(gameId, position)` and `UNIQUE(gameId, questionId)` prevent repeated positions and questions within a game. `questionSnapshot` preserves the question, including the category name. When the source category is deleted, the server sets `questionId` to `NULL` before deleting the original questions.
 - **TeamAnswer** — `UNIQUE(teamId, gameQuestionId)` allows at most one answer per team per round.
 
 The diagram shows MySQL cardinalities. Neither `Team.leftPlayerId` nor `Team.rightPlayerId` is unique. MySQL allows zero to two `TeamMember` rows per team. The backend creates both members and assigns their sides when a pair forms.
