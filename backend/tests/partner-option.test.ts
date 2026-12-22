@@ -11,7 +11,7 @@ import {
 } from "../src/db";
 import { snapshot } from "../src/services";
 
-test("la vista por jugador oculta la opción ajena incluso al cerrar y reconectar", async (t) => {
+test("Players cannot see hidden partner options after question closure or reconnection", async (t) => {
   const game = Game.build({
     id: 1,
     teacherId: 99,
@@ -20,20 +20,21 @@ test("la vista por jugador oculta la opción ajena incluso al cerrar y reconecta
     showPartnerOption: false,
   });
   const question = {
-    statement: "Pregunta",
-    leftOption: "Texto blanco privado",
-    rightOption: "Texto negro privado",
+    statement: "Question",
+    leftOption: "Private white option",
+    rightOption: "Private black option",
     correctOption: "LEFT" as const,
-    explanation: "Explicación",
-    category: "Prueba",
-    difficulty: "Baja",
+    explanation: "Explanation",
+    category: "Test",
   };
   type Run = (tx: object) => Promise<unknown>;
   t.mock.method(
     db,
     "transaction",
     async (optionsOrRun: object | Run, run?: Run) =>
-      (typeof optionsOrRun === "function" ? optionsOrRun : run!)({ LOCK: { UPDATE: "UPDATE" } }),
+      (typeof optionsOrRun === "function" ? optionsOrRun : run!)({
+        LOCK: { UPDATE: "UPDATE" },
+      }),
   );
   t.mock.method(Game, "findByPk", async () => game);
   t.mock.method(Player, "findOne", async () =>
@@ -83,7 +84,6 @@ test("la vista por jugador oculta la opción ajena incluso al cerrar y reconecta
   }
 });
 
-test("las partidas mantienen ambas opciones visibles por defecto", () => {
+test("Games show both options by default", () => {
   assert.equal(Game.build().showPartnerOption, true);
 });
-

@@ -1,22 +1,48 @@
 export interface QuestionInput {
   statement: string;
+  image?: string | null;
+  imageAlt?: string | null;
   leftOption: string;
   rightOption: string;
   correctOption: "LEFT" | "RIGHT";
   explanation: string;
-  category: string;
-  difficulty: string;
+  categoryId: number;
 }
 export interface BankQuestion extends QuestionInput {
+  imageId: number | null;
+  category: string;
   isActive: boolean;
   id: number;
   version: number;
 }
 export interface QuestionList {
-  difficulties: { difficulty: string; count: number }[];
+  categories: Category[];
   activeTotal: number;
   items: BankQuestion[];
   total: number;
   page: number;
   pageSize: number;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  count: number;
+  owned: boolean;
+  system: boolean;
+  canEdit: boolean;
+  isPublic: boolean;
+}
+export function categoryLabel(c: Category) {
+  return (
+    c.name +
+    " · " +
+    (c.system
+      ? "Documentación"
+      : c.owned
+        ? c.isPublic
+          ? "Tuya, pública"
+          : "Privada"
+        : "Compartida #" + c.id)
+  );
 }

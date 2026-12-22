@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ignoresEnter } from "../src/api";
-test("ENTER ignora repetición, otros teclados y campos interactivos", () => {
+test("The Enter handler ignores repeated events, other keys and interactive fields", () => {
   assert.equal(ignoresEnter({ key: "Enter", repeat: false }, null), false);
   assert.equal(ignoresEnter({ key: "Enter", repeat: true }, null), true);
   assert.equal(ignoresEnter({ key: "a", repeat: false }, null), true);

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { api } from "../api";
-import type { BankQuestion, QuestionInput } from "../question-types";
+import { StatementImage } from "./StatementImage";
+import { api, messages } from "../api";
+import type { BankQuestion, QuestionInput, Category } from "../question-types";
 import { ErrorBox } from "./ErrorBox";
 const empty: QuestionInput = {
   statement: "",
@@ -8,19 +9,53 @@ const empty: QuestionInput = {
   rightOption: "",
   correctOption: "LEFT",
   explanation: "",
-  category: "",
-  difficulty: "",
+  categoryId: 0,
 };
 export default function QuestionEditor({
   question,
+  categories,
   onSaved,
   onCancel,
 }: {
   question: BankQuestion | null;
+  categories: Category[];
   onSaved: () => void;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<QuestionInput>(question ?? empty);
+  const [reading, setReading] = useState(false);
+  const hasImage =
+    draft.image === undefined ? !!question?.imageId : !!draft.image;
+  async function selectImage(file: File) {
+    setError("");
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      !file.size ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      setError(messages.invalid_image);
+      return;
+    }
+    setReading(true);
+    try {
+      const preview = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const check = new Image();
+      check.src = preview;
+      await check.decode();
+      if (check.naturalHeight * check.naturalWidth > 25000000)
+        throw new Error("Image too large");
+      setDraft((current) => ({ ...current, image: preview, imageAlt: "" }));
+    } catch {
+      setError(messages.invalid_image);
+    } finally {
+      setReading(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   function field<K extends keyof QuestionInput>(
@@ -41,7 +76,7 @@ export default function QuestionEditor({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy) return;
+          if (busy || reading) return;
           setError("");
           if (
             draft.leftOption.trim().toLocaleLowerCase() ===
@@ -53,12 +88,13 @@ export default function QuestionEditor({
           setBusy(true);
           const data: QuestionInput = {
             statement: draft.statement,
+            image: draft.image,
+            imageAlt: draft.imageAlt,
             leftOption: draft.leftOption,
             rightOption: draft.rightOption,
             correctOption: draft.correctOption,
             explanation: draft.explanation,
-            category: draft.category,
-            difficulty: draft.difficulty,
+            categoryId: draft.categoryId,
           };
           try {
             if (question)
@@ -76,7 +112,7 @@ export default function QuestionEditor({
           }
         }}
       >
-        <fieldset disabled={busy} className="question-fields">
+        <fieldset disabled={busy || reading} className="question-fields">
           <label>
             Enunciado
             <textarea
@@ -89,6 +125,66 @@ export default function QuestionEditor({
               onChange={(e) => field("statement", e.target.value)}
             />
           </label>
+          <div className="statement-upload">
+            <label>
+              {hasImage
+                ? "Sustituir imagen"
+                : "Imagen del enunciado (opcional)"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void selectImage(file);
+                }}
+              />
+            </label>
+            <small className="muted">
+              PNG, JPEG o WebP · Hasta 5 MB y 25 megapíxeles.
+            </small>
+            {reading && <p role="status">Leyendo imagen…</p>}
+            {hasImage && (
+              <>
+                {draft.image ? (
+                  <img
+                    className="statement-image"
+                    src={draft.image}
+                    alt={draft.imageAlt || "Vista previa del enunciado"}
+                  />
+                ) : question?.imageId ? (
+                  <StatementImage
+                    source={{ questionId: question.id }}
+                    imageId={question.imageId}
+                    alt={draft.imageAlt}
+                  />
+                ) : null}
+                <label>
+                  Texto alternativo
+                  <input
+                    maxLength={240}
+                    value={draft.imageAlt ?? ""}
+                    onChange={(e) => field("imageAlt", e.target.value)}
+                    placeholder="Describe la imagen sin revelar la respuesta"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setDraft((current) => ({
+                      ...current,
+                      image: null,
+                      imageAlt: null,
+                    }));
+                    setError("");
+                  }}
+                >
+                  Quitar imagen
+                </button>
+              </>
+            )}
+          </div>
           <div className="question-options">
             <label>
               ⚪ Respuesta BLANCO / IZQUIERDA
@@ -134,36 +230,25 @@ export default function QuestionEditor({
               onChange={(e) => field("explanation", e.target.value)}
             />
           </label>
-          <div className="question-options">
-            <label>
-              Categoría
-              <input
-                required
-                maxLength={120}
-                value={draft.category}
-                onChange={(e) => field("category", e.target.value)}
-                placeholder="Ej.: Testing, SQL, Seguridad"
-              />
-            </label>
-            <label>
-              Dificultad (opcional)
-              <input
-                maxLength={120}
-                value={draft.difficulty}
-                onChange={(e) => field("difficulty", e.target.value)}
-                list="question-difficulties"
-              />
-              <datalist id="question-difficulties">
-                <option value="Fácil" />
-                <option value="Media" />
-                <option value="Difícil" />
-              </datalist>
-            </label>
-          </div>
+          <label>
+            Categoría
+            <select
+              required
+              value={draft.categoryId || ""}
+              onChange={(e) => field("categoryId", Number(e.target.value))}
+            >
+              <option value="">Elige una categoría</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} · {c.isPublic ? "Pública" : "Privada"}
+                </option>
+              ))}
+            </select>
+          </label>
         </fieldset>
         <ErrorBox message={error} />
         <div className="question-actions">
-          <button disabled={busy}>
+          <button disabled={busy || reading}>
             {busy
               ? "Guardando…"
               : question
@@ -173,7 +258,7 @@ export default function QuestionEditor({
           <button
             className="secondary"
             type="button"
-            disabled={busy}
+            disabled={busy || reading}
             onClick={onCancel}
           >
             Cancelar

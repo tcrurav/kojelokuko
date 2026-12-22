@@ -5,20 +5,23 @@ import { activateTestTeacher } from "./admin-session";
 import type { State, Game } from "../../frontend/src/types";
 const base = process.env.TEST_URL || "http://localhost";
 test(
-  "ocho jugadores sincronizan sin agotar el pool y los espectadores no responden",
+  "Eight players synchronise without exhausting the pool and spectators cannot answer",
   { timeout: 30000 },
   async () => {
     const sockets: Socket[] = [];
     try {
       const teacherSession = await http<{ token: string }>("/auth/register", {
-        name: "Carga",
+        name: "Load test",
         email: `pool-${Date.now()}@example.test`,
         password: "Pool-regression-12345",
       });
       const game = (
         await http<Game>(
           "/games",
-          { questionCount: 1, questionDurationSeconds: 10 },
+          {
+            categories: [{ categoryId: 1, count: 1 }],
+            questionDurationSeconds: 10,
+          },
           teacherSession.data.token,
         )
       ).data;
@@ -32,7 +35,7 @@ test(
         Array.from({ length: 8 }, (_, i) =>
           http<{ token: string; playerId: number }>("/join", {
             code: game.code,
-            name: "Jugador " + i,
+            name: "Player " + i,
             avatar: "🐙",
           }),
         ),
@@ -166,7 +169,7 @@ async function state(
   });
 }
 test(
-  "partida completa de 5 preguntas con cuatro jugadores, polling, carreras y reconexión",
+  "Four players complete five questions over polling with concurrent answers and reconnection",
   { timeout: 90000 },
   async () => {
     const sockets: Socket[] = [];
@@ -175,7 +178,7 @@ test(
       const email = `integration-${Date.now()}@example.test`;
       const password = "Integration-only-12345";
       const registered = await http<{ token: string }>("/auth/register", {
-        name: "Prueba automática",
+        name: "Automated test",
         email,
         password,
       });
@@ -200,13 +203,19 @@ test(
       assert.equal(me.data.passwordHash, undefined);
       const made = await http<Game>(
         "/games",
-        { questionCount: 5, questionDurationSeconds: 10 },
+        {
+          categories: [
+            { categoryId: 1, count: 2 },
+            { categoryId: 2, count: 3 },
+          ],
+          questionDurationSeconds: 10,
+        },
         token,
       );
       assert.equal(made.status, 201);
       const game = made.data;
       const other = await http<{ token: string }>("/auth/register", {
-        name: "Otro profesor",
+        name: "Other teacher",
         email: `other-${Date.now()}@example.test`,
         password,
       });
@@ -218,7 +227,10 @@ test(
         (
           await http(
             "/games",
-            { questionCount: 21, questionDurationSeconds: 10 },
+            {
+              categories: [{ categoryId: 1, count: 21 }],
+              questionDurationSeconds: 10,
+            },
             token,
           )
         ).status,
@@ -274,14 +286,14 @@ test(
           "stale_request",
         );
       }
-      await emit(a, "team:set-name", { name: "Los Null Pointer" });
+      await emit(a, "team:set-name", { name: "The Null Pointers" });
       await emit(c, "team:set-name", { name: "Stack Attack" });
       const lobby = await state(teacher, (s) => s.teams.length === 2);
       assert.equal(lobby.teams[0].leftPlayerId, sessions[0].playerId);
       assert.equal(lobby.teams[1].leftPlayerId, sessions[3].playerId);
       assert.equal((await emit(teacher, "game:start")).ok, true);
       assert.equal(
-        (await http("/join", { code: game.code, name: "Tarde", avatar: "🤖" }))
+        (await http("/join", { code: game.code, name: "Late", avatar: "🤖" }))
           .status,
         400,
       );

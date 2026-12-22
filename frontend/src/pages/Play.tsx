@@ -1,3 +1,4 @@
+import { StatementImage } from "../components/StatementImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { io, Socket } from "socket.io-client";
@@ -412,6 +413,14 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                 )}
               </div>
               <h1 className="question">{question.statement}</h1>
+              {question.imageId && (
+                <StatementImage
+                  key={question.id}
+                  source={{ gameId: game.id, playerCode: teacher ? undefined : params.code }}
+                  imageId={question.imageId}
+                  alt={question.imageAlt}
+                />
+              )}
               {teacher && active && !game.showPartnerOption && (
                 <p className="muted">Cada jugador ve solo su opción.</p>
               )}

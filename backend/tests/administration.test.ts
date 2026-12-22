@@ -8,8 +8,8 @@ import {
   requireAdministrator,
 } from "../src/administration";
 
-test("las cuentas nuevas requieren activación y nunca son administradoras", () => {
-  const account = Teacher.build({ name: "Prueba" });
+test("New accounts require activation and never start as administrators", () => {
+  const account = Teacher.build({ name: "Test" });
   assert.equal(account.role, "teacher");
   assert.equal(account.isActive, false);
   assert.throws(() => requireActiveAccount(account), {
@@ -22,7 +22,7 @@ test("las cuentas nuevas requieren activación y nunca son administradoras", () 
     message: "unauthorized",
   });
 });
-test("el servidor consulta rol, activación y versión de sesión actuales", async (t) => {
+test("The server checks the current role, activation status and session version", async (t) => {
   const previous = process.env.JWT_SECRET;
   process.env.JWT_SECRET = "administration-test-secret-at-least-32-characters";
   const account = Teacher.build({

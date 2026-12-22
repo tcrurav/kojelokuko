@@ -196,6 +196,7 @@ textarea {
   margin-bottom: 28px;
 }
 .question-toolbar label {
+  min-width: 0;
   flex: 1;
 }
 .question-toolbar p {
@@ -337,13 +338,63 @@ button:disabled {
 }
 .config {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   align-items: end;
   margin-bottom: 45px;
 }
 .config select,
 .config > button {
   height: 58px;
+}
+.config > button {
+  grid-column: 1 / -1;
+}
+.category-picker {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.category-picker legend {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.category-row,
+.category-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.category-form {
+  align-items: end;
+}
+.category-form label {
+  flex: 1 1 16rem;
+}
+.category-row {
+  padding: 0.85rem 0;
+  border-top: 1px solid #8794b044;
+}
+.category-row span {
+  flex: 1;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+.category-row small {
+  display: block;
+  font-weight: 400;
+}
+.category-row input {
+  width: 6rem;
+}
+.category-manager {
+  margin-bottom: 1.5rem;
+}
+.category-picker strong {
+  display: block;
+  margin-top: 1rem;
 }
 .config-help {
   grid-column: 1 / -1;
@@ -589,4 +640,30 @@ small {
     width: 100%;
     margin: 5px 0;
   }
+}
+
+.statement-image {
+  display: block;
+  max-width: 100%;
+  max-height: min(38vh, 28rem);
+  object-fit: contain;
+  margin: 1rem auto;
+  border-radius: 0.6rem;
+}
+.statement-upload {
+  padding: 1rem;
+  border: 1px dashed #8794b088;
+  border-radius: 0.8rem;
+  min-width: 0;
+}
+.statement-upload button {
+  margin-top: 0.75rem;
+}
+.statement-upload input::file-selector-button {
+  color: #171b35;
+  background: #c3ed77;
+  padding: 0.45rem 0.75rem;
+  margin-right: 0.75rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
 }
