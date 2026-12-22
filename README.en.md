@@ -1,0 +1,192 @@
+<p align="right">
+  <a href="./README.md"><img src="./docs/es.svg" width="27" alt="🇪🇸"> Español</a> ·
+  <a href="./README.en.md"><img src="./docs/gb.svg" width="27" alt="🇬🇧"> English</a>
+</p>
+
+# Koje lo Kuko
+
+An in-person programming competition for pairs. The teacher sets the pace. Players join with a code, agree on their seating positions and answer by pressing ENTER or tapping a button on mobile. The player on the left represents WHITE (BLANCO) and the player on the right represents BLACK (NEGRO).
+
+## Getting started with Docker
+
+1. Copy `.env.example` to `.env`. Replace each password and secret with a different random value. Use at least 32 characters for `JWT_SECRET`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (random, at least 16 characters). You can also set `ADMIN_NAME`.
+2. Run `docker compose up -d --build`.
+3. Open `http://localhost/teacher/login` and sign in with those credentials to access `/admin`. There is no default password.
+
+Caddy is the only publicly exposed service. MySQL stores its data in `mysql_data`. The backend and database use the internal network. The frontend is built inside the Caddy image and served as a single-page application. The backend waits for MySQL to pass its health check and runs Sequelize migrations and seeders before starting. Deploy **a single backend instance**.
+
+The seeders provide 40 questions. The original 20 are of medium difficulty. The other 20 use easier scenarios for teachers with little programming experience. To add them to an existing installation, run `npm run db:seed` or start the updated backend in Docker. Sequelize tracks seeder runs in the database to prevent duplicates on restart. The application does not use `sync()`. Only use `db:seed:undo:all` on a development database where no games reference these questions.
+
+## Development
+
+Use Node.js 22 or later and MySQL 8.4. Run `npm ci`, `npm run build` and `npm test`. If PowerShell restricts script execution, use `npm.cmd`.
+
+The backend and Sequelize CLI automatically load `.env` from the repository root. For local development, point `DB_HOST` and `DB_PORT` at a development MySQL server. Production MySQL is private by default.
+
+- Run migrations with `npm run db:migrate`.
+- Load questions with `npm run db:seed`.
+- Start the backend with `npm run dev -w backend` (port 3000).
+- Start the frontend with `npm run dev -w frontend` (port 5173, with a proxy for REST and Socket.IO).
+
+## Verification
+
+- `npm run build` checks both projects with strict TypeScript and builds the frontend with Vite.
+- `npm test` runs unit tests for game rules, seeders and keyboard input without a database.
+- `docker compose config --quiet` validates the deployment configuration.
+- Once the deployment is running, `npm run test:integration -w backend` tests four players and a teacher through Caddy against MySQL using polling only. It creates test accounts with email prefixes `integration-*` and `other-*`. Set `TEST_URL` to target another test server. Never run this during a live class.
+- Run `npx playwright install chromium` followed by `npm run test:e2e` to test the teacher interface, two independent browsers, a mobile viewport, ENTER, the answer button, page reloads and the podium. Screenshots go to `test-results/`.
+
+Integration tests cover registration, login, authorisation, five questions, seating positions, stale requests, simultaneous answers, hidden solutions and scores, timeouts, reconnection and rankings. They also cover spectator confirmation and a regression involving eight players, exceeding the MySQL connection pool size. Additional test email prefixes include `pool-*` and `browser-*`. Test the institutional network on site as well.
+
+## Classroom use
+
+During a question, use “Ocultar respuestas en mi pantalla” (hide answers on my screen) or “Mostrar respuestas en mi pantalla” (show answers on my screen) to control the projection. The setting applies only to the teacher’s screen and carries over to subsequent questions while that screen stays open. Answers appear for discussion when each question closes.
+
+At game creation, “¿Los jugadores pueden ver la opción de su compañero?” asks whether players can see their partner’s option. Choose “No” to show each player only their own option, even after the question closes. Partners must discuss the other option. Both options are visible by default, including in existing games. Run `npm run db:migrate` before starting the updated version. Docker does this automatically. Teachers can still see both options, so hide them on the projector during discussion if necessary.
+
+Teachers also choose a difficulty. The selector lists levels with active questions, their counts and “Todas las dificultades” (all difficulties). The question count adjusts to the selected level. The server draws questions randomly from that selection and rejects game creation if too few remain. “Sin especificar” groups questions with no assigned difficulty.
+
+Under “Gestionar preguntas” (manage questions), toggle individual questions in the shared bank. New games draw only active questions. Existing games keep their own copies. Both existing and new questions start active. The creation form shows the available count. Activation changes use the same version checks as edits to detect concurrent updates.
+
+### Teacher administration
+
+If the backend reports `startup_failed invalid_admin_configuration`, check the server’s `.env` file. Use a valid email address for `ADMIN_EMAIL`, 16–72 characters (at most 72 UTF-8 bytes) for `ADMIN_PASSWORD` and 1–60 characters for `ADMIN_NAME`. Set the email and password together. The error identifies the invalid field without exposing its value. Run `sudo docker compose up -d --build` to recreate the container with the new settings. A restart alone leaves the environment unchanged.
+
+After migrations, the backend creates the administrator using `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` from the local `.env`, excluded from Git and Docker builds. Repeated starts preserve passwords and existing teacher privileges. If a teacher already uses the email address, startup reports `admin_email_already_used`. Choose another address. After initial creation, you can remove both credential variables. The account remains in MySQL.
+
+Existing teachers retain access after migration. New accounts await approval and receive no JWT until approved. In `/admin`, administrators can search and page through accounts, activate or deactivate them and confirm deletion. These actions exclude administrator accounts. The admin dashboard also links to “Administrar profesores” (manage teachers).
+
+Deactivation revokes the teacher’s JWTs and disconnects their Socket.IO sessions. Reactivated teachers must sign in again. Deletion removes access and anonymises the name, email and password while retaining an internal reference for game history. Players in existing games remain in place. The API and logs never expose passwords.
+
+Run `npm run test:integration` with administrator credentials set in the environment or `.env`. Tests cover approval, permissions, session revocation and deletion of a teacher with an associated game. Classroom tests use the administrator to activate their own test accounts. Run these tests only in a test environment.
+
+### Running a game
+
+The teacher creates a game with 1–20 questions and 10–120 seconds per question, projects the code and waits for teams. Each player can invite their neighbour by indicating where the neighbour sits. The recipient confirms their role. Either partner can rename the team in the lobby. If any players are unpaired at the start, the teacher must confirm that they will join as spectators.
+
+The teacher starts each question manually. It closes when time runs out, all teams answer or the teacher closes it. Until then, players receive confirmation of submission while correctness and scores stay hidden. The teacher then reviews the explanation and statistics, chooses whether to show the standings and starts the next question. After the last question, the teacher shows the podium.
+
+Individual rankings are disabled. “Ranking por equipos tras cada pregunta” (team standings after each question) starts off, stays in sync across teacher and player screens and survives reloads. Turn it on to show standings alongside each round’s results. The teacher can advance with standings hidden and still show the final podium. Teams are ordered by points, then correct answers, then lowest cumulative time for correct answers, then stable ID.
+
+## Entity–relationship diagram (ER)
+
+The diagram shows the nine tables in the [Sequelize migrations](backend/migrations), their relationships and key fields. PK means primary key, FK means foreign key and UK means unique key.
+
+```mermaid
+erDiagram
+    Teacher ||--o{ Game : runs
+    Game ||--o{ Player : hosts
+    Game ||--o{ PairRequest : records
+    Player ||--o{ PairRequest : sends
+    Player ||--o{ PairRequest : receives
+    Game ||--o{ Team : groups
+    Player ||--o| Team : "sits on the left"
+    Player ||--o| Team : "sits on the right"
+    Team ||--|{ TeamMember : "has two members"
+    Player ||--o| TeamMember : "occupies a seat"
+    Game ||--o{ GameQuestion : includes
+    Question ||--o{ GameQuestion : "is used in"
+    Game ||--o{ TeamAnswer : records
+    GameQuestion ||--o{ TeamAnswer : receives
+    Team ||--o{ TeamAnswer : submits
+    Player ||--o{ TeamAnswer : sends
+
+    Teacher {
+        int id PK
+        string email UK
+        enum role
+    }
+    Game {
+        int id PK
+        int teacherId FK
+        string code UK
+        enum status
+    }
+    Player {
+        int id PK
+        int gameId FK
+        string name
+        string sessionTokenHash UK
+    }
+    PairRequest {
+        int id PK
+        int gameId FK
+        int requesterPlayerId FK
+        int targetPlayerId FK
+        enum targetRelativePosition
+        string requestStatus
+    }
+    Team {
+        int id PK
+        int gameId FK
+        int leftPlayerId FK
+        int rightPlayerId FK
+        string name
+    }
+    TeamMember {
+        int id PK
+        int teamId FK
+        int playerId FK, UK
+        enum side
+    }
+    Question {
+        int id PK
+        text statement
+        string leftOption
+        string rightOption
+        enum correctOption
+    }
+    GameQuestion {
+        int id PK
+        int gameId FK
+        int questionId FK
+        int position
+        json questionSnapshot
+    }
+    TeamAnswer {
+        int id PK
+        int gameId FK
+        int gameQuestionId FK
+        int teamId FK
+        int answeredByPlayerId FK
+        enum selectedOption
+        boolean isCorrect
+        int scoreAwarded
+    }
+```
+
+### Composite unique constraints
+
+- **Pairs.** Each team has two players. `Team` identifies both players. `TeamMember` prevents a player from joining two teams and prevents two players from taking the same side on a team (`teamId`, `side`).
+- **Questions.** Each game has unique positions (`gameId`, `position`) and unique questions (`gameId`, `questionId`). `questionSnapshot` preserves the version used in the game.
+- **Answers.** The combination of `teamId` and `gameQuestionId` allows only one answer per team per question, even if both players press ENTER at once.
+
+## Sessions and consistency
+
+Teacher JWTs last eight hours. Passwords are hashed with bcrypt. Each player receives a random 256-bit token stored in localStorage under the game code. The database stores only its SHA-256 hash. Reloading in the same browser preserves the player’s identity. Use separate browser profiles or browsers to simulate multiple players. The token grants access to the player’s own game results only.
+
+Each change locks the Game row in a transaction so MySQL orders pairing, start, close and answer operations. `TeamMember.playerId UNIQUE` prevents membership in multiple teams. `(teamId, side) UNIQUE` prevents duplicate roles. `TeamAnswer(teamId, gameQuestionId) UNIQUE` enforces one answer even across processes. The server calculates scores. The client sends the displayed question ID so the server can reject delayed ENTER presses from a previous round.
+
+Stored timestamps take precedence over the visual countdown. A monitor checks active questions every 250 ms without writing timer ticks and handles expired questions after a restart. Whenever a question expires, including during an HTTP request, the server notifies the game’s sockets after the transaction commits. The server sends updates in sequence for each game to keep snapshots in order. Authorisation checks reuse the transaction’s connection. Reconnecting clients authenticate again and receive a snapshot. Presence reflects current connections. Player identity is independent of `socket.id`.
+
+## IsardVDI and diagnostics
+
+REST and Socket.IO share the same origin. Connections start with polling and may upgrade to WebSocket. Append `?polling` to the teacher or player URL to disable upgrades. The teacher’s screen shows the active transport. Check `/api/health` and play a full game through the bastion with polling alone.
+
+Caddy serves HTTP on port 80 and HTTPS on port 443. To enable HTTPS on Isard, add these settings to the desktop’s `.env` file, replacing the example domain with your own.
+
+```env
+PUBLIC_PORT=80
+PUBLIC_HTTPS_PORT=443
+SITE_ADDRESS=https://06b9df32-b4e5-4267-8573.74ddeeee70b1.sites.escritorios.ieselrincon.es
+```
+
+Run `docker compose up -d --build`. In the desktop’s bastion settings, forward HTTP to port 80 and HTTPS to port 443. Keep Proxy Protocol v2 disabled for this Caddy configuration.
+
+Caddy automatically requests and renews a public certificate. The `caddy_data` and `caddy_config` volumes persist across restarts. HTTP continues to serve the application without a forced redirect. The domain must resolve to the bastion, which must forward ACME challenges to the desktop. Caddy needs outbound internet access. Check certificate issuance with `docker compose logs --tail=100 caddy` and access with `curl -I https://YOUR_DOMAIN`. Keep certificate verification enabled.
+
+For development, `SITE_ADDRESS=http://localhost` uses HTTP without requesting a public certificate. Update the domain if recreating the desktop changes its bastion address.
+
+The [Isard bastion guide](https://isard.gitlab.io/isardvdi-docs/user/bastion/) describes HTTP and HTTPS forwarding. Installations that terminate TLS at an upstream proxy can keep `SITE_ADDRESS=http://localhost` and forward HTTP to port 80.
+
+Horizontal scaling requires a shared adapter and session affinity compatible with polling. Logs exclude tokens, passwords and answers.

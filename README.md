@@ -1,3 +1,8 @@
+<p align="right">
+  <a href="./README.md"><img src="./docs/es.svg" width="27" alt="🇪🇸"> Español</a> ·
+  <a href="./README.en.md"><img src="./docs/gb.svg" width="27" alt="🇬🇧"> English</a>
+</p>
+
 # Koje lo Kuko
 
 Competición presencial de programación por parejas. Un profesor dirige el ritmo; los jugadores entran con un código, acuerdan su posición física y responden con ENTER o un botón móvil. Izquierda = BLANCO; derecha = NEGRO.
@@ -55,11 +60,106 @@ Desactivar revoca los JWT y desconecta las sesiones Socket.IO del profesor. Reac
 
 Las pruebas de integración requieren las credenciales del administrador en el entorno o `.env`: `npm run test:integration`. Incluyen aprobación, permisos, revocación de sesiones y borrado con una partida asociada. Las pruebas de aula activan sus propias cuentas de prueba con ese administrador. Ejecutarlas únicamente en un entorno de pruebas.
 
+### Desarrollo de la partida
+
 El profesor crea una partida (1–20 preguntas y 10–120 segundos), proyecta el código y espera equipos. Cada jugador invita a la persona de al lado indicando su posición; el destinatario confirma su rol. Ambos pueden cambiar el nombre del equipo en el lobby. Al iniciar con jugadores sin pareja se pide confirmación y pasan a espectadores.
 
 El profesor inicia cada pregunta manualmente. La pregunta cierra al agotarse el tiempo, al responder todos los equipos o mediante el control del profesor. Hasta ese momento se confirma recepción, pero no se revela corrección ni puntuación. Después se muestran explicación y estadísticas, se elige clasificación y se inicia la siguiente. Tras la última, el profesor muestra el podio.
 
 La clasificación individual está desactivada. El interruptor «Ranking por equipos tras cada pregunta» comienza apagado y se sincroniza entre profesor y alumnos. Su valor se conserva al recargar. Al activarlo, el ranking aparece junto a los resultados tras cada pregunta. Se puede avanzar con el ranking oculto; el podio final sigue disponible. Desempates: puntos, aciertos, menor tiempo correcto acumulado e ID estable.
+
+## Diagrama entidad-relación (E/R)
+
+El diagrama muestra las nueve tablas de las [migraciones de Sequelize](backend/migrations), sus relaciones y los campos principales. PK indica clave primaria, FK clave foránea y UK clave única.
+
+```mermaid
+erDiagram
+    Teacher ||--o{ Game : dirige
+    Game ||--o{ Player : recibe
+    Game ||--o{ PairRequest : registra
+    Player ||--o{ PairRequest : envia
+    Player ||--o{ PairRequest : recibe
+    Game ||--o{ Team : agrupa
+    Player ||--o| Team : "ocupa la izquierda"
+    Player ||--o| Team : "ocupa la derecha"
+    Team ||--|{ TeamMember : "tiene dos miembros"
+    Player ||--o| TeamMember : "ocupa una plaza"
+    Game ||--o{ GameQuestion : incluye
+    Question ||--o{ GameQuestion : "se utiliza en"
+    Game ||--o{ TeamAnswer : registra
+    GameQuestion ||--o{ TeamAnswer : recibe
+    Team ||--o{ TeamAnswer : responde
+    Player ||--o{ TeamAnswer : envia
+
+    Teacher {
+        int id PK
+        string email UK
+        enum role
+    }
+    Game {
+        int id PK
+        int teacherId FK
+        string code UK
+        enum status
+    }
+    Player {
+        int id PK
+        int gameId FK
+        string name
+        string sessionTokenHash UK
+    }
+    PairRequest {
+        int id PK
+        int gameId FK
+        int requesterPlayerId FK
+        int targetPlayerId FK
+        enum targetRelativePosition
+        string requestStatus
+    }
+    Team {
+        int id PK
+        int gameId FK
+        int leftPlayerId FK
+        int rightPlayerId FK
+        string name
+    }
+    TeamMember {
+        int id PK
+        int teamId FK
+        int playerId FK, UK
+        enum side
+    }
+    Question {
+        int id PK
+        text statement
+        string leftOption
+        string rightOption
+        enum correctOption
+    }
+    GameQuestion {
+        int id PK
+        int gameId FK
+        int questionId FK
+        int position
+        json questionSnapshot
+    }
+    TeamAnswer {
+        int id PK
+        int gameId FK
+        int gameQuestionId FK
+        int teamId FK
+        int answeredByPlayerId FK
+        enum selectedOption
+        boolean isCorrect
+        int scoreAwarded
+    }
+```
+
+### Restricciones de unicidad compuestas
+
+- **Parejas.** Cada equipo tiene dos jugadores. `Team` identifica a ambos y `TeamMember` impide que un jugador pertenezca a dos equipos o que dos jugadores ocupen el mismo lado (`teamId`, `side`).
+- **Preguntas.** En cada partida son únicas tanto la posición (`gameId`, `position`) como la pregunta (`gameId`, `questionId`). `questionSnapshot` conserva la versión utilizada en la partida.
+- **Respuestas.** La combinación (`teamId`, `gameQuestionId`) garantiza una sola respuesta por equipo y pregunta, incluso si ambos jugadores pulsan ENTER a la vez.
 
 ## Sesiones y consistencia
 

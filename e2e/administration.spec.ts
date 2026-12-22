@@ -2,14 +2,14 @@ import { test, expect } from "@playwright/test";
 import "../backend/tests/admin-session";
 
 test.use({ trace: "off" });
-test("administrador activa, desactiva y borra profesores desde el panel", async ({
+test("An administrator activates, deactivates and deletes teachers from the dashboard", async ({
   page,
   request,
 }) => {
   const email = `admin-browser-${Date.now()}@example.test`;
   const teacherCard = page.locator("article").filter({ has: page.getByText(email, { exact: true }) });
   const registration = await request.post("/api/auth/register", {
-    data: { email, name: "Profesor panel", password: "Panel-test-12345" },
+    data: { email, name: "Dashboard teacher", password: "Panel-test-12345" },
   });
   expect(registration.status()).toBe(201);
   await page.goto("/teacher/login");
@@ -23,7 +23,7 @@ test("administrador activa, desactiva y borra profesores desde el panel", async 
     teacherCard.getByText("Desactivado / pendiente", { exact: true }),
   ).toBeVisible();
   await teacherCard
-    .getByRole("button", { name: "Activar a Profesor panel", exact: true })
+    .getByRole("button", { name: "Activar a Dashboard teacher", exact: true })
     .click();
   await expect(teacherCard.getByText("Activo", { exact: true })).toBeVisible();
   await page.reload();
@@ -37,13 +37,13 @@ test("administrador activa, desactiva y borra profesores desde el panel", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/administration-mobile.png", fullPage: true });
   await teacherCard
-    .getByRole("button", { name: "Desactivar a Profesor panel", exact: true })
+    .getByRole("button", { name: "Desactivar a Dashboard teacher", exact: true })
     .click();
   await expect(
     teacherCard.getByText("Desactivado / pendiente", { exact: true }),
   ).toBeVisible();
   await teacherCard
-    .getByRole("button", { name: "Borrar a Profesor panel", exact: true })
+    .getByRole("button", { name: "Borrar a Dashboard teacher", exact: true })
     .click();
   await expect(page.getByRole("alert")).toContainText(
     "Esta acción no se puede deshacer",
@@ -53,7 +53,7 @@ test("administrador activa, desactiva y borra profesores desde el panel", async 
     page.getByRole("button", { name: "Confirmar borrado", exact: true }),
   ).toHaveCount(0);
   await teacherCard
-    .getByRole("button", { name: "Borrar a Profesor panel", exact: true })
+    .getByRole("button", { name: "Borrar a Dashboard teacher", exact: true })
     .click();
   await teacherCard
     .getByRole("button", { name: "Confirmar borrado", exact: true })

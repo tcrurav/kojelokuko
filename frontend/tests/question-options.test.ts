@@ -4,11 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QuestionOptions } from "../src/components/QuestionOptions";
 
-test("solo se dibujan las tarjetas de las opciones visibles", () => {
+test("Only visible options render as cards", () => {
   for (const [leftOption, rightOption, count] of [
-    ["Respuesta blanca", null, 1],
-    [null, "Respuesta negra", 1],
-    ["Respuesta blanca", "Respuesta negra", 2],
+    ["White answer", null, 1],
+    [null, "Black answer", 1],
+    ["White answer", "Black answer", 2],
     [null, null, 0],
   ] as const) {
     const html = renderToStaticMarkup(createElement(QuestionOptions, { leftOption, rightOption }));

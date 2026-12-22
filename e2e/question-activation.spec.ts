@@ -5,7 +5,7 @@ import {
 } from "../backend/tests/admin-session";
 import type { BankQuestion } from "../frontend/src/question-types";
 
-test("un profesor desactiva y reactiva una pregunta compartida", async ({
+test("A teacher deactivates and reactivates a shared question", async ({
   page,
   request,
   baseURL,
@@ -16,7 +16,7 @@ test("un profesor desactiva y reactiva una pregunta compartida", async ({
   expect(
     (
       await request.post("/api/auth/register", {
-        data: { email, password, name: "Profesor preguntas" },
+        data: { email, password, name: "Question editor" },
       })
     ).status(),
   ).toBe(201);
@@ -26,12 +26,12 @@ test("un profesor desactiva y reactiva una pregunta compartida", async ({
   const response = await request.post("/api/questions", {
     headers,
     data: {
-      statement: `Pregunta de interruptor ${Date.now()}`,
-      leftOption: "Primera opción",
-      rightOption: "Segunda opción",
+      statement: `Toggle test question ${Date.now()}`,
+      leftOption: "First option",
+      rightOption: "Second option",
       correctOption: "LEFT",
-      explanation: "Explicación de prueba",
-      category: "Prueba de interfaz",
+      explanation: "Test explanation",
+      category: "UI test",
       difficulty: "",
     },
   });

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { activateTestTeacher } from "../backend/tests/admin-session";
-test("profesor y dos alumnos completan una ronda con teclado y botón móvil", async ({
+test("A teacher and two players complete a round using the keyboard and mobile button", async ({
   browser,
   page,
 }) => {
@@ -13,7 +13,7 @@ test("profesor y dos alumnos completan una ronda con teclado y botón móvil", a
   await page.screenshot({ path: "test-results/home.png", fullPage: true });
   await page.getByRole("link", { name: /Soy profesor/ }).click();
   await page.getByRole("link", { name: /Crear una cuenta/ }).click();
-  await page.getByLabel("Nombre", { exact: true }).fill("Docente de prueba");
+  await page.getByLabel("Nombre", { exact: true }).fill("Test teacher");
   const email = `browser-${Date.now()}@example.test`;
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("Browser-test-12345");
@@ -60,10 +60,10 @@ test("profesor y dos alumnos completan una ronda con teclado y botón móvil", a
     await a.getByRole("button", { name: "Está a mi derecha" }).click();
     await expect(b.getByText(/Tú serás/)).toContainText("NEGRO / DERECHA");
     await b.getByRole("button", { name: "Aceptar pareja" }).click();
-    await a.getByLabel("Nombre del equipo").fill("Equipo Navegador");
+    await a.getByLabel("Nombre del equipo").fill("Browser Team");
     await a.getByRole("button", { name: "Guardar nombre" }).click();
     await expect(
-      b.getByRole("heading", { name: /Equipo preparado! Equipo Navegador/ }),
+      b.getByRole("heading", { name: /Equipo preparado! Browser Team/ }),
     ).toBeVisible();
     await b.screenshot({
       path: "test-results/mobile-lobby.png",

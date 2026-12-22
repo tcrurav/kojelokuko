@@ -5,7 +5,7 @@ import { adminToken, activateTestTeacher } from "./admin-session";
 
 const base = process.env.TEST_URL || "http://localhost";
 test(
-  "administración: aprobación, permisos, revocación HTTP/polling y borrado",
+  "Admin approval, permissions, HTTP and polling session revocation, and deletion",
   { timeout: 30000 },
   async () => {
     const admin = await adminToken(base);
@@ -30,7 +30,7 @@ test(
     const registered = await request(
       "/auth/register",
       "POST",
-      { ...credentials, name: "Prueba de administración" },
+      { ...credentials, name: "Admin test" },
       "",
     );
     assert.equal(registered.status, 201);
@@ -45,7 +45,7 @@ test(
         await request(
           "/auth/register",
           "POST",
-          { ...credentials, role: "admin", name: "Escalada" },
+          { ...credentials, role: "admin", name: "Privilege escalation" },
           "",
         )
       ).status,

@@ -194,6 +194,8 @@ No capturar ENTER mientras se escribe en `input`, `textarea`, `select` o element
 
 ## Calidad
 
+Write code, comments and test descriptions in English. Keep the Spanish interface, classroom content and matching test selectors in Spanish.
+
 Usar TypeScript estricto y evitar `any`. Preferir controladores delgados, lógica de negocio en servicios, manejo centralizado de errores, validadores reutilizables y módulos pequeños. Evitar sobreingeniería y dependencias innecesarias.
 
 ## Tests prioritarios
