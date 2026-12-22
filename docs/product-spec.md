@@ -41,6 +41,8 @@ Cada profesor crea categorías privadas y puede renombrarlas, publicarlas o volv
 
 El editor permite adjuntar, previsualizar, sustituir y quitar una imagen PNG, JPEG o WebP de hasta 5 MiB y 25 megapíxeles. El texto alternativo admite hasta 240 caracteres. Profesor y alumnos ven la imagen del enunciado incluso si se ocultan las respuestas. Al reconectar se recupera la imagen de la partida.
 
+Solo el propietario puede eliminar una categoría. La confirmación indica el nombre y el total de preguntas, incluidas las inactivas. Al confirmar, desaparecen la categoría y sus preguntas del banco de todos los profesores. Se puede reutilizar el nombre y las partidas ya creadas conservan sus copias e imágenes.
+
 El profesor puede exportar a JSON una categoría visible con las preguntas activas e inactivas y sus imágenes. Tras elegir el archivo para importar, selecciona por nombre una categoría propia o da nombre a una nueva privada. El programa indica el número de preguntas, avisa si el destino es público y permite cancelar. Al confirmar, añade todas las preguntas como copias sin reemplazar las existentes.
 
 Desde su dashboard, el profesor crea una partida indicando:
