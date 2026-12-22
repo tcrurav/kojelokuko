@@ -165,8 +165,9 @@ La base inicial contiene exactamente 20 preguntas en español. Cada una tiene:
 - opción derecha/negra;
 - opción correcta;
 - explicación;
-- categoría;
-- dificultad opcional.
+- categoría (`categoryId`).
+
+Las 20 preguntas originales y las 20 adicionales se distribuyen en las dos categorías públicas de documentación. Cada profesor controla la visibilidad de sus propias categorías.
 
 Deben favorecer debate razonable y no mera memorización. Temas preferentes: mantenibilidad, legibilidad, testing, Git, SQL, bases de datos, APIs, seguridad, algoritmos, debugging, arquitectura, concurrencia y diseño de software.
 
@@ -193,6 +194,8 @@ No depender exclusivamente del color: BLANCO/NEGRO debe reforzarse con texto, po
 No capturar ENTER mientras se escribe en `input`, `textarea`, `select` o elementos editables. Prevenir `key repeat`, listeners duplicados y dobles envíos en frontend, sin sustituir las garantías de backend.
 
 ## Calidad
+
+Write code, comments and test descriptions in English. Keep the Spanish interface, classroom content and matching test selectors in Spanish.
 
 Usar TypeScript estricto y evitar `any`. Preferir controladores delgados, lógica de negocio en servicios, manejo centralizado de errores, validadores reutilizables y módulos pequeños. Evitar sobreingeniería y dependencias innecesarias.
 

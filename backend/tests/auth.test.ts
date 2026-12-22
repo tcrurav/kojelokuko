@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import { authenticate } from "../src/app";
-test("un JWT expirado o manipulado se rechaza antes de consultar identidad", async () => {
+test("Expired or tampered JWTs are rejected before identity lookup", async () => {
   const previous = process.env.JWT_SECRET;
   process.env.JWT_SECRET = "test-only-secret-with-more-than-32-characters";
   try {

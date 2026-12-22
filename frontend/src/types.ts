@@ -46,6 +46,8 @@ export interface State {
   question: null | {
     id: number;
     statement: string;
+    imageId: number | null;
+    imageAlt: string | null;
     leftOption: string | null;
     rightOption: string | null;
     category: string;

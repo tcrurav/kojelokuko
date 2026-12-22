@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { administratorConfiguration } from "../src/administration";
 
-test("configuración administrativa identifica campos inválidos sin revelar valores", () => {
+test("Invalid admin settings identify the affected fields without exposing values", () => {
   assert.equal(administratorConfiguration({}), null);
   const password = "private-short";
   assert.throws(

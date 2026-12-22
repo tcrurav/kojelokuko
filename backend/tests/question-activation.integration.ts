@@ -7,7 +7,7 @@ import type {
 } from "../../frontend/src/question-types";
 
 const base = process.env.TEST_URL || "http://localhost";
-test("activación de preguntas: persistencia, contador, permisos y conflictos", async () => {
+test("Question activation persists and respects counts, permissions and version conflicts", async () => {
   const token = await adminToken(base);
   const headers = {
     "Content-Type": "application/json",
@@ -27,13 +27,12 @@ test("activación de preguntas: persistencia, contador, permisos y conflictos", 
   }
   const before = (await (await request("/questions")).json()) as QuestionList;
   const content = {
-    statement: "Pregunta de activación de prueba",
-    leftOption: "Una opción",
-    rightOption: "Otra opción",
+    statement: "Test question for activation",
+    leftOption: "One option",
+    rightOption: "Another option",
     correctOption: "LEFT",
-    explanation: "Explicación de prueba",
-    category: "Activación",
-    difficulty: "",
+    explanation: "Test explanation",
+    categoryId: 1,
   };
   const created = await request("/questions", "POST", content);
   assert.equal(created.status, 201);

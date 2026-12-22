@@ -5,7 +5,6 @@ const rows = [
     "Una lista recorrida en cada consulta",
     "LEFT",
     "Un mapa permite búsquedas promedio constantes; mantenerlo tiene un coste de memoria que suele compensar en consultas repetidas.",
-    "Estructuras de datos",
   ],
   [
     "Una condición de negocio ocupa cuatro líneas. ¿Qué mejora facilita revisarla?",
@@ -13,7 +12,6 @@ const rows = [
     "Extraer un predicado con nombre de negocio",
     "RIGHT",
     "Un nombre que expresa la intención reduce la carga cognitiva sin esconder la regla detrás de abreviaturas.",
-    "Legibilidad",
   ],
   [
     "Un commit publicado rompe producción y otros ya trabajan sobre él. ¿Qué facilita deshacerlo?",
@@ -21,7 +19,6 @@ const rows = [
     "Reescribir la rama compartida con reset y force push",
     "LEFT",
     "Revert registra la operación inversa sin invalidar el historial que usan los compañeros.",
-    "Git",
   ],
   [
     "Buscas clientes sin pedidos en SQL. ¿Qué consulta expresa bien esa intención?",
@@ -29,7 +26,6 @@ const rows = [
     "NOT EXISTS correlacionado con pedidos",
     "RIGHT",
     "NOT EXISTS selecciona clientes para los que no hay ninguna fila relacionada; INNER JOIN los excluiría.",
-    "SQL",
   ],
   [
     "Una tabla recibe muchas escrituras. ¿Conviene indexar todas sus columnas?",
@@ -37,7 +33,6 @@ const rows = [
     "No, elegir índices según consultas y medir",
     "RIGHT",
     "Los índices aceleran ciertas lecturas, pero consumen espacio y trabajo en cada escritura.",
-    "Índices",
   ],
   [
     "Refactorizas una función sin cambiar su contrato. ¿Qué test ofrece mayor estabilidad?",
@@ -45,7 +40,6 @@ const rows = [
     "Comprobar cada llamada a sus funciones privadas",
     "LEFT",
     "Los tests de comportamiento permiten reorganizar el interior sin romper pruebas que no representan requisitos.",
-    "Testing",
   ],
   [
     "Un cliente reintenta una creación de pago tras perder la respuesta HTTP. ¿Qué ayuda a evitar duplicados?",
@@ -53,7 +47,6 @@ const rows = [
     "Cambiar el endpoint de POST a GET",
     "LEFT",
     "La clave permite reconocer el mismo intento y devolver su resultado. GET no debe crear pagos.",
-    "APIs HTTP",
   ],
   [
     "Necesitas verificar contraseñas sin recuperarlas en texto. ¿Qué almacenas?",
@@ -61,7 +54,6 @@ const rows = [
     "Hashes con salt mediante bcrypt",
     "RIGHT",
     "Un hash lento con salt permite verificar y dificulta ataques offline; el cifrado es reversible.",
-    "Contraseñas",
   ],
   [
     "El navegador ya valida todos los campos. ¿Qué debe hacer la API?",
@@ -69,7 +61,6 @@ const rows = [
     "Validar de nuevo tipos, límites y reglas",
     "RIGHT",
     "Cualquier cliente puede omitir el formulario o enviar peticiones manipuladas. El servidor protege sus propias invariantes.",
-    "Validación",
   ],
   [
     "Dos peticiones intentan reservar la última plaza. ¿Qué garantiza una sola reserva?",
@@ -77,7 +68,6 @@ const rows = [
     "Una operación transaccional con restricción en DB",
     "RIGHT",
     "Los clientes no comparten estado fiable. La base de datos puede serializar o rechazar operaciones en conflicto.",
-    "Concurrencia",
   ],
   [
     "Dos consultas HTTP son independientes y ambas son necesarias. ¿Cómo reducir la espera?",
@@ -85,7 +75,6 @@ const rows = [
     "Esperar la primera antes de iniciar la segunda",
     "LEFT",
     "La ejecución concurrente evita sumar las latencias; sigue siendo necesario gestionar fallos y límites del servicio.",
-    "Asincronía",
   ],
   [
     "Un fallo aparece solo algunas veces. ¿Cuál es el primer paso más útil?",
@@ -93,7 +82,6 @@ const rows = [
     "Recoger evidencia y construir un caso reproducible",
     "RIGHT",
     "Una reproducción y una hipótesis comprobable permiten atribuir el resultado a un cambio concreto.",
-    "Debugging",
   ],
   [
     "Un controlador mezcla HTTP, cálculo de precios y persistencia. ¿Qué separación ayuda?",
@@ -101,7 +89,6 @@ const rows = [
     "Repartir líneas al azar en varios archivos",
     "LEFT",
     "Separar responsabilidades por su razón de cambio permite probar reglas sin simular todo HTTP.",
-    "Diseño modular",
   ],
   [
     "Dos fragmentos se parecen pero responden a reglas de negocio diferentes. ¿Qué harías?",
@@ -109,7 +96,6 @@ const rows = [
     "Esperar a confirmar una abstracción común estable",
     "RIGHT",
     "La similitud textual no garantiza que ambos cambien juntos; una abstracción prematura acopla reglas independientes.",
-    "Duplicación",
   ],
   [
     "Una dependencia falla al guardar una operación. ¿Qué respuesta resulta más útil?",
@@ -117,7 +103,6 @@ const rows = [
     "Propagar un error controlado y registrar contexto seguro",
     "RIGHT",
     "Fingir éxito oculta pérdida de datos. Un error controlado permite actuar sin exponer detalles internos.",
-    "Errores",
   ],
   [
     "Una API externa devuelve JSON. ¿Basta con convertirlo a una interfaz TypeScript?",
@@ -125,7 +110,6 @@ const rows = [
     "Sí, la interfaz verifica los datos recibidos",
     "LEFT",
     "Los tipos desaparecen en ejecución. Una aserción no comprueba un payload externo.",
-    "Tipos",
   ],
   [
     "Un algoritmo cuadrático funciona con 100 elementos; mañana serán 100 000. ¿Qué conviene evaluar?",
@@ -133,7 +117,6 @@ const rows = [
     "Medir y buscar un algoritmo de menor complejidad",
     "RIGHT",
     "El crecimiento cuadrático puede dominar cualquier microoptimización al aumentar el volumen.",
-    "Complejidad",
   ],
   [
     "Transferir saldo requiere restar en una cuenta y sumar en otra. ¿Cómo evitar estados parciales?",
@@ -141,7 +124,6 @@ const rows = [
     "Guardar cada cambio sin relación con el otro",
     "LEFT",
     "La atomicidad garantiza que ambas modificaciones se confirmen o ninguna lo haga.",
-    "Transacciones",
   ],
   [
     "Un usuario autenticado pide editar un documento por ID. ¿Qué falta comprobar?",
@@ -149,7 +131,6 @@ const rows = [
     "Nada: iniciar sesión ya concede acceso",
     "LEFT",
     "Autenticar identifica al usuario; autorizar comprueba si puede ejecutar esa acción sobre ese recurso.",
-    "Autorización",
   ],
   [
     "Debes mejorar código legado con comportamiento poco documentado. ¿Qué reduce el riesgo?",
@@ -157,26 +138,26 @@ const rows = [
     "Añadir pruebas de comportamiento y cambiar por pasos",
     "RIGHT",
     "Las pruebas de caracterización ayudan a conservar contratos mientras se mejora la estructura de forma incremental.",
-    "Refactorización",
   ],
 ];
 module.exports = {
   async up(q) {
     await q.bulkInsert(
       "Question",
-      rows.map((r, i) => ({
-        id: i + 1,
+      rows.map((r) => ({
         statement: r[0],
         leftOption: r[1],
         rightOption: r[2],
         correctOption: r[3],
         explanation: r[4],
-        category: r[5],
-        difficulty: "Media",
+        categoryId: 2,
       })),
     );
   },
   async down(q) {
-    await q.bulkDelete("Question", { id: rows.map((_, i) => i + 1) });
+    await q.bulkDelete("Question", {
+      categoryId: 2,
+      statement: rows.map((r) => r[0]),
+    });
   },
 };

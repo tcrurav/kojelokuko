@@ -37,15 +37,18 @@ Permitir registro, login y logout. Las rutas privadas del profesor requieren aut
 
 ## 5. Creación de partida
 
-El banco compartido permite a profesores activar y desactivar preguntas sin eliminarlas. Las existentes y las nuevas son activas por defecto. Las desactivadas siguen visibles y editables en gestión, pero solo las activas se sortean para nuevas partidas. El número disponible del formulario cuenta únicamente activas. Las partidas ya creadas mantienen su selección y contenido.
+Cada profesor crea categorías privadas y puede renombrarlas, publicarlas o volver a hacerlas privadas. Cambiar el nombre conserva la visibilidad, las preguntas y el nombre guardado en las partidas anteriores. Solo el propietario puede editar, mover, activar y eliminar sus preguntas. Otros profesores pueden leer las preguntas públicas y utilizar las activas. Los administradores gestionan las preguntas de las dos categorías públicas del sistema. Las partidas creadas conservan su selección y contenido.
+
+El editor permite adjuntar, previsualizar, sustituir y quitar una imagen PNG, JPEG o WebP de hasta 5 MiB y 25 megapíxeles. El texto alternativo admite hasta 240 caracteres. Profesor y alumnos ven la imagen del enunciado incluso si se ocultan las respuestas. Al reconectar se recupera la imagen de la partida.
+
+El profesor puede exportar a JSON una categoría visible con las preguntas activas e inactivas y sus imágenes. Tras elegir el archivo para importar, selecciona por nombre una categoría propia o da nombre a una nueva privada. El programa indica el número de preguntas, avisa si el destino es público y permite cancelar. Al confirmar, añade todas las preguntas como copias sin reemplazar las existentes.
 
 Desde su dashboard, el profesor crea una partida indicando:
-- número de preguntas (entre 1 y 20; ofrecer presets 5, 10, 15 y 20);
+- cantidad por categoría disponible (cero para omitir, de 1 a 20 en total, sin superar las activas de cada categoría);
 - tiempo por pregunta (por ejemplo 10, 15, 20 o 30 segundos).
-- dificultad: elegir un nivel con preguntas activas o «Todas las dificultades» (por defecto). Las preguntas sin nivel se agrupan como «Sin especificar». El número seleccionable se limita a las preguntas activas del nivel elegido, con un máximo de 20; el servidor rechaza la creación si no hay suficientes.
 
 Al crearla:
-- seleccionar aleatoriamente el número solicitado de preguntas de la batería;
+- sortear sin repetición el cupo solicitado de cada categoría y mezclar las preguntas;
 - congelar selección y orden mediante `GameQuestion`;
 - generar código corto, legible y único entre partidas activas, evitando caracteres ambiguos.
 
@@ -130,7 +133,7 @@ El profesor controla el ritmo. No avanzar automáticamente.
 Al iniciar una pregunta:
 1. backend determina `GameQuestion`;
 2. establece `questionStartedAt` y `expiresAt`;
-3. envía enunciado y dos opciones sin revelar la correcta;
+3. envía enunciado, referencia a la imagen opcional y dos opciones sin revelar la correcta;
 4. los clientes sincronizan visualmente la cuenta atrás.
 
 El profesor puede mantener pantallas de explicación/clasificación el tiempo que desee antes de iniciar la siguiente.
@@ -141,7 +144,7 @@ Al crear la partida, el profesor elige si los jugadores ven la opción de su com
 
 Mostrar de forma prominente:
 - “Pregunta X / N”;
-- enunciado;
+- enunciado con una imagen opcional y texto alternativo;
 - opción izquierda: ⚪ BLANCO;
 - opción derecha: ⚫ NEGRO;
 - temporizador;
@@ -297,9 +300,9 @@ Tras la última pregunta:
 
 No es necesaria revancha automática.
 
-## 23. Batería inicial: exactamente 20 preguntas
+## 23. Batería inicial de 40 preguntas
 
-Ampliación: un segundo seeder añade 20 preguntas de dificultad `Baja` para docentes con poca experiencia en programación (40 en total). Usa lenguaje cotidiano, cálculos simples y situaciones de aula, sin exigir sintaxis ni vocabulario avanzado. Cada pregunta incluye dos opciones, una solución y una explicación breve.
+Los seeders asignan las primeras 20 preguntas a `documentación-difíciles` y otras 20 con situaciones de aula a `documentación-fáciles`. Ambas son categorías ordinarias a efectos del sorteo.
 
 Crear mediante Seeder Sequelize. Todas en español, con dos alternativas plausibles, una sola correcta y explicación pedagógica. Dificultad accesible para docentes de informática con niveles heterogéneos.
 
@@ -333,8 +336,7 @@ Cada pregunta incluye:
 - `rightOption`;
 - `correctOption` (`LEFT`/`RIGHT`);
 - `explanation`;
-- `category`;
-- `difficulty`.
+- `categoryId`.
 
 ## 24. Reconexión
 

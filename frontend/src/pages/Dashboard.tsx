@@ -3,32 +3,30 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import type { Game } from "../types";
 import { ErrorBox } from "../components/ErrorBox";
-import type { QuestionList } from "../question-types";
+import { categoryLabel, type Category } from "../question-types";
 export default function Dashboard() {
   const [games, setGames] = useState<Game[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [admin, setAdmin] = useState(false);
-  const [available, setAvailable] = useState<number | null>(null);
-  const [difficulties, setDifficulties] = useState<
-    QuestionList["difficulties"]
-  >([]);
-  const [difficulty, setDifficulty] = useState<string | null>(null);
-  const eligible =
-    difficulty === null
-      ? available
-      : (difficulties.find((item) => item.difficulty === difficulty)?.count ??
-        0);
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [counts, setCounts] = useState<Record<number, string>>({});
+  const available = categories?.reduce((n, c) => n + c.count, 0) ?? null;
+  const selection = (categories ?? [])
+    .map((c) => ({ categoryId: c.id, count: Number(counts[c.id] || 0) }))
+    .filter((c) => c.count > 0);
+  const total = selection.reduce((n, c) => n + c.count, 0);
+  const valid =
+    total >= 1 &&
+    total <= 20 &&
+    categories?.every((c) => Number(counts[c.id] || 0) <= c.count);
   const navigate = useNavigate();
   useEffect(() => {
     void api<{ role: string }>("/auth/me")
       .then((me) => setAdmin(me.role === "admin"))
       .catch(() => undefined);
-    void api<QuestionList>("/questions")
-      .then((data) => {
-        setAvailable(data.activeTotal);
-        setDifficulties(data.difficulties);
-      })
+    void api<Category[]>("/categories")
+      .then(setCategories)
       .catch((e) => setError(e.message));
     void api<Game[]>("/games")
       .then(setGames)
@@ -71,16 +69,15 @@ export default function Dashboard() {
         className="card config"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || !eligible) return;
+          if (busy || !valid) return;
           setError("");
           setBusy(true);
           const f = new FormData(e.currentTarget);
           try {
             const game = await api<Game>("/games", {
-              questionCount: Number(f.get("count")),
+              categories: selection,
               questionDurationSeconds: Number(f.get("duration")),
               showPartnerOption: f.get("showPartnerOption") === "true",
-              ...(difficulty === null ? {} : { difficulty }),
             });
             navigate("/teacher/games/" + game.id);
           } catch (e) {
@@ -90,41 +87,45 @@ export default function Dashboard() {
           }
         }}
       >
-        <label>
-          Dificultad
-          <select
-            name="difficulty"
-            value={JSON.stringify(difficulty)}
-            disabled={busy || available === null}
-            onChange={(e) =>
-              setDifficulty(JSON.parse(e.target.value) as string | null)
-            }
-          >
-            <option value="null">Todas las dificultades</option>
-            {difficulties.map((item) => (
-              <option
-                key={item.difficulty}
-                value={JSON.stringify(item.difficulty)}
-              >
-                {item.difficulty || "Sin especificar"} ({item.count})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Preguntas
-          <select
-            name="count"
-            aria-describedby="suggested-rounds"
-            key={JSON.stringify([difficulty, eligible])}
-            disabled={busy || !eligible}
-            defaultValue={Math.min(5, eligible ?? 5)}
-          >
-            {Array.from({ length: Math.min(20, eligible ?? 0) }, (_, i) => (
-              <option key={i + 1}>{i + 1}</option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="config-help category-picker" disabled={busy}>
+          <legend>Preguntas por categoría</legend>
+          <p className="muted">
+            Elige de 1 a 20 preguntas en total. Deja en cero las categorías que
+            no quieras incluir.
+          </p>
+          {categories === null
+            ? "Cargando categorías…"
+            : categories.map((c) => (
+                <label key={c.id} className="category-row">
+                  <span>
+                    {categoryLabel(c)}
+                    <small>{c.count} activas</small>
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    max={Math.min(c.count, 20)}
+                    disabled={!c.count}
+                    placeholder="0"
+                    value={counts[c.id] ?? ""}
+                    onChange={(e) =>
+                      setCounts({ ...counts, [c.id]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+          <strong aria-live="polite">
+            {total} de 20 preguntas{" "}
+            {total > 20 ? "· Reduce el total para continuar." : ""}
+          </strong>
+          {available === 0 && (
+            <p>
+              No hay preguntas activas.{" "}
+              <Link to="/teacher/questions">Gestionar preguntas</Link>
+            </p>
+          )}
+        </fieldset>
         <label>
           Segundos por pregunta
           <select name="duration" defaultValue="20">
@@ -133,7 +134,7 @@ export default function Dashboard() {
             ))}
           </select>
         </label>
-        <label className="config-help">
+        <label>
           ¿Los jugadores pueden ver la opción de su compañero?
           <select name="showPartnerOption" defaultValue="true" disabled={busy}>
             <option value="true">Sí, ven las dos opciones</option>
@@ -143,13 +144,7 @@ export default function Dashboard() {
             Si eliges «No», tendrán que compartir sus opciones hablando.
           </small>
         </label>
-        <button disabled={busy || !eligible}>Crear partida →</button>
-        <small id="suggested-rounds" className="config-help">
-          {eligible === null
-            ? "Cargando preguntas…"
-            : `${eligible} preguntas activas disponibles para esta dificultad.`}{" "}
-          Rondas sugeridas: 5 · 10 · 15 · 20
-        </small>
+        <button disabled={busy || !valid}>Crear partida →</button>
       </form>
       <ErrorBox message={error} />
       <h2>Tus partidas</h2>
