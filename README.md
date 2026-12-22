@@ -70,96 +70,129 @@ La clasificación individual está desactivada. El interruptor «Ranking por equ
 
 ## Diagrama entidad-relación (E/R)
 
-El diagrama muestra las nueve tablas de las [migraciones de Sequelize](backend/migrations), sus relaciones y los campos principales. PK indica clave primaria, FK clave foránea y UK clave única.
+Las nueve tablas de la aplicación siguen las [migraciones de Sequelize](backend/migrations). Sequelize también registra las migraciones en `SequelizeMeta` y los seeders en `SequelizeData`.
+
+Cada relación lleva el nombre de la clave foránea (FK), que referencia la clave primaria (PK) de la tabla de origen con `ON UPDATE CASCADE` y `ON DELETE RESTRICT`. UK indica una clave única de una columna. Solo los campos marcados con `NULL` admiten valores nulos. `uint` equivale a `INT UNSIGNED`. MySQL almacena los booleanos como `TINYINT(1)`.
 
 ```mermaid
 erDiagram
-    Teacher ||--o{ Game : dirige
-    Game ||--o{ Player : recibe
-    Game ||--o{ PairRequest : registra
-    Player ||--o{ PairRequest : envia
-    Player ||--o{ PairRequest : recibe
-    Game ||--o{ Team : agrupa
-    Player ||--o| Team : "ocupa la izquierda"
-    Player ||--o| Team : "ocupa la derecha"
-    Team ||--|{ TeamMember : "tiene dos miembros"
-    Player ||--o| TeamMember : "ocupa una plaza"
-    Game ||--o{ GameQuestion : incluye
-    Question ||--o{ GameQuestion : "se utiliza en"
-    Game ||--o{ TeamAnswer : registra
-    GameQuestion ||--o{ TeamAnswer : recibe
-    Team ||--o{ TeamAnswer : responde
-    Player ||--o{ TeamAnswer : envia
+    Teacher ||..o{ Game : teacherId
+    Game ||..o{ GameQuestion : gameId
+    Question ||..o{ GameQuestion : questionId
+    Game ||..o{ PairRequest : gameId
+    Player ||..o{ PairRequest : requesterPlayerId
+    Player ||..o{ PairRequest : targetPlayerId
+    Game ||..o{ Player : gameId
+    Game ||..o{ Team : gameId
+    Player ||..o{ Team : leftPlayerId
+    Player ||..o{ Team : rightPlayerId
+    Game ||..o{ TeamAnswer : gameId
+    GameQuestion ||..o{ TeamAnswer : gameQuestionId
+    Team ||..o{ TeamAnswer : teamId
+    Player ||..o{ TeamAnswer : answeredByPlayerId
+    Team ||..o{ TeamMember : teamId
+    Player ||..o| TeamMember : playerId
 
     Teacher {
-        int id PK
-        string email UK
-        enum role
+        uint id PK "AUTO_INCREMENT"
+        varchar(120) name
+        varchar(120) email UK
+        varchar(120) passwordHash
+        enum role "teacher, admin | DEFAULT teacher"
+        tinyint(1) isActive "DEFAULT 0"
+        uint sessionVersion "DEFAULT 0"
+        datetime(3) deletedAt "NULL"
     }
     Game {
-        int id PK
-        int teacherId FK
-        string code UK
-        enum status
+        uint id PK "AUTO_INCREMENT"
+        uint teacherId FK
+        varchar(120) code UK
+        enum status "LOBBY, READY, QUESTION_ACTIVE, QUESTION_FINISHED, SHOWING_RANKING, FINISHED | DEFAULT LOBBY"
+        uint questionCount
+        uint questionDurationSeconds
+        int currentQuestionIndex "DEFAULT 0"
+        datetime(3) questionStartedAt "NULL"
+        datetime(3) questionExpiresAt "NULL"
+        datetime(3) startedAt "NULL"
+        datetime(3) finishedAt "NULL"
+        varchar(255) rankingView "NULL | DEFAULT hidden"
+        tinyint(1) showPartnerOption "DEFAULT 1"
     }
     Player {
-        int id PK
-        int gameId FK
-        string name
-        string sessionTokenHash UK
+        uint id PK "AUTO_INCREMENT"
+        uint gameId FK
+        varchar(120) name
+        varchar(120) avatar
+        varchar(120) sessionTokenHash UK
     }
     PairRequest {
-        int id PK
-        int gameId FK
-        int requesterPlayerId FK
-        int targetPlayerId FK
-        enum targetRelativePosition
-        string requestStatus
+        uint id PK "AUTO_INCREMENT"
+        uint gameId FK
+        uint requesterPlayerId FK
+        uint targetPlayerId FK
+        enum targetRelativePosition "LEFT, RIGHT"
+        varchar(255) requestStatus "DEFAULT PENDING"
     }
     Team {
-        int id PK
-        int gameId FK
-        int leftPlayerId FK
-        int rightPlayerId FK
-        string name
+        uint id PK "AUTO_INCREMENT"
+        uint gameId FK
+        varchar(120) name
+        uint leftPlayerId FK
+        uint rightPlayerId FK
     }
     TeamMember {
-        int id PK
-        int teamId FK
-        int playerId FK, UK
-        enum side
+        uint id PK "AUTO_INCREMENT"
+        uint teamId FK
+        uint playerId FK, UK
+        enum side "LEFT, RIGHT"
     }
     Question {
-        int id PK
+        uint id PK "AUTO_INCREMENT"
         text statement
-        string leftOption
-        string rightOption
-        enum correctOption
+        varchar(120) leftOption
+        varchar(120) rightOption
+        enum correctOption "LEFT, RIGHT"
+        text explanation
+        varchar(120) category
+        varchar(120) difficulty
+        datetime(3) deletedAt "NULL"
+        uint version "DEFAULT 0"
+        tinyint(1) isActive "DEFAULT 1"
     }
     GameQuestion {
-        int id PK
-        int gameId FK
-        int questionId FK
-        int position
+        uint id PK "AUTO_INCREMENT"
+        uint gameId FK
+        uint questionId FK
+        uint position
         json questionSnapshot
     }
     TeamAnswer {
-        int id PK
-        int gameId FK
-        int gameQuestionId FK
-        int teamId FK
-        int answeredByPlayerId FK
-        enum selectedOption
-        boolean isCorrect
-        int scoreAwarded
+        uint id PK "AUTO_INCREMENT"
+        uint gameId FK
+        uint gameQuestionId FK
+        uint teamId FK
+        uint answeredByPlayerId FK
+        enum selectedOption "LEFT, RIGHT"
+        tinyint(1) isCorrect
+        uint responseTimeMs
+        uint scoreAwarded
+        datetime(3) answeredAt
+    }
+    SequelizeMeta {
+        varchar(255) name PK, UK
+    }
+    SequelizeData {
+        varchar(255) name PK, UK
     }
 ```
 
 ### Restricciones de unicidad compuestas
 
-- **Parejas.** Cada equipo tiene dos jugadores. `Team` identifica a ambos y `TeamMember` impide que un jugador pertenezca a dos equipos o que dos jugadores ocupen el mismo lado (`teamId`, `side`).
-- **Preguntas.** En cada partida son únicas tanto la posición (`gameId`, `position`) como la pregunta (`gameId`, `questionId`). `questionSnapshot` conserva la versión utilizada en la partida.
-- **Respuestas.** La combinación (`teamId`, `gameQuestionId`) garantiza una sola respuesta por equipo y pregunta, incluso si ambos jugadores pulsan ENTER a la vez.
+- **TeamMember** — `UNIQUE(teamId, side)` permite un jugador por lado. Además, `playerId` es único entre todos los equipos.
+- **GameQuestion** — `UNIQUE(gameId, position)` y `UNIQUE(gameId, questionId)` evitan repetir posiciones y preguntas en una partida. `questionSnapshot` conserva la pregunta, incluida su dificultad.
+- **TeamAnswer** — `UNIQUE(teamId, gameQuestionId)` permite como máximo una respuesta por equipo y ronda.
+
+El diagrama representa las cardinalidades de MySQL. Ni `Team.leftPlayerId` ni `Team.rightPlayerId` son únicos. MySQL admite de cero a dos filas de `TeamMember` por equipo. El backend crea los dos miembros y asigna sus lados al formar la pareja.
 
 ## Sesiones y consistencia
 
