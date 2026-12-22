@@ -104,7 +104,10 @@ test(
     const game = await request(
       "/games",
       "POST",
-      { questionCount: 1, questionDurationSeconds: 10 },
+      {
+        categories: [{ categoryId: 1, count: 1 }],
+        questionDurationSeconds: 10,
+      },
       token,
     );
     assert.equal(game.status, 201);

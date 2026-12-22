@@ -1,6 +1,7 @@
+import { readImage } from "./images";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { questionContent } from "./questions";
+import { visibleTo, selectionSchema } from "./questions";
 import { Op, Transaction, UniqueConstraintError } from "sequelize";
 import {
   db,
@@ -45,45 +46,71 @@ export async function authorize(
       403,
     );
 }
+function shuffle<T>(values: T[]) {
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
 export async function createGame(
   teacherId: number,
-  count: number,
+  selection: { categoryId: number; count: number }[],
   duration: number,
-  difficulty?: string,
   showPartnerOption = true,
 ) {
+  const categories = selectionSchema.parse(selection);
   for (let attempt = 0; attempt < 8; attempt++)
     try {
       return await db.transaction(async (transaction) => {
-        const questions = await Question.findAll({
+        const available = await Question.findAll({
           where: {
+            categoryId: categories.map((c) => c.categoryId),
             deletedAt: null,
             isActive: true,
-            ...(difficulty === undefined ? {} : { difficulty }),
           },
+          include: [
+            {
+              association: "categoryRecord",
+              required: true,
+              where: visibleTo(teacherId),
+            },
+          ],
           transaction,
+          lock: transaction.LOCK.SHARE,
         });
-        requireThat(questions.length >= count, "insufficient_questions", 409);
-        for (let i = questions.length - 1; i > 0; i--) {
-          const j = randomInt(i + 1);
-          [questions[i], questions[j]] = [questions[j], questions[i]];
-        }
+        const questions = shuffle(
+          categories.flatMap(({ categoryId, count }) => {
+            const pool = available.filter((q) => q.categoryId === categoryId);
+            requireThat(pool.length >= count, "insufficient_questions", 409);
+            return shuffle(pool).slice(0, count);
+          }),
+        );
         const game = await Game.create(
           {
             teacherId,
             code: gameCode(),
-            questionCount: count,
+            questionCount: questions.length,
             questionDurationSeconds: duration,
             showPartnerOption,
           },
           { transaction },
         );
         await GameQuestion.bulkCreate(
-          questions.slice(0, count).map((q, i) => ({
+          questions.map((q, i) => ({
             gameId: game.id,
             questionId: q.id,
             position: i + 1,
-            questionSnapshot: questionContent(q),
+            imageId: q.imageId,
+            questionSnapshot: {
+              imageAlt: q.imageAlt,
+              statement: q.statement,
+              leftOption: q.leftOption,
+              rightOption: q.rightOption,
+              correctOption: q.correctOption,
+              explanation: q.explanation,
+              category: q.categoryRecord!.name,
+            },
           })),
           { transaction },
         );
@@ -521,6 +548,8 @@ export async function snapshot(
           q && active
             ? {
                 id: active.id,
+                imageId: active.imageId ?? null,
+                imageAlt: q.imageAlt ?? null,
                 statement: q.statement,
                 leftOption:
                   game.showPartnerOption ||
@@ -567,4 +596,26 @@ export async function snapshot(
       };
     },
   );
+}
+
+export async function gameImage(
+  who: Identity,
+  gameId: number,
+  imageId: number,
+) {
+  const game = await Game.findByPk(gameId);
+  requireThat(game, "game_not_found", 404);
+  await authorize(who, game);
+  requireThat(
+    ["QUESTION_ACTIVE", "QUESTION_FINISHED", "SHOWING_RANKING"].includes(
+      game.status,
+    ),
+    "image_not_found",
+    404,
+  );
+  const current = await GameQuestion.findOne({
+    attributes: ["imageId"],
+    where: { gameId, position: game.currentQuestionIndex },
+  });
+  return readImage(current?.imageId ?? null, imageId);
 }

@@ -15,7 +15,7 @@ Competición presencial de programación por parejas. Un profesor dirige el ritm
 
 Caddy es el único servicio publicado. MySQL conserva sus datos en `mysql_data`; backend y DB solo están en la red interna. El frontend se compila dentro de la imagen de Caddy y se sirve como SPA. El backend espera el healthcheck MySQL y ejecuta migraciones y seeders Sequelize antes de arrancar. Se despliega **una sola instancia backend**.
 
-Los seeders contienen 40 preguntas: las 20 originales de dificultad media y 20 adicionales de dificultad baja, con situaciones sencillas para docentes con poca experiencia en programación. El seeder adicional se aplica también a instalaciones existentes mediante `npm run db:seed` o al arrancar el backend actualizado en Docker. Sequelize registra su ejecución en DB, por lo que reiniciar no duplica preguntas. No se usa `sync()`. `db:seed:undo:all` solo debe emplearse sobre una base de desarrollo sin partidas que referencien esas preguntas.
+Los dos seeders de Sequelize cargan 20 preguntas cada uno en las categorías públicas del sistema `documentación-fáciles` y `documentación-difíciles`. Solo los administradores pueden modificar las preguntas del sistema. Antes de actualizar, haz una copia de MySQL. La migración sustituye los campos de tema y dificultad, asigna las preguntas de nivel bajo o fácil a la primera categoría y el resto a la segunda. Conserva los identificadores y las copias de las partidas existentes. Ejecuta `npm run db:migrate` antes de `npm run db:seed`. Docker ejecuta ambos al arrancar. Sequelize registra los seeders ejecutados para evitar duplicados.
 
 ## Desarrollo
 
@@ -44,9 +44,21 @@ Durante una pregunta activa, el profesor dispone de «Ocultar respuestas en mi p
 
 La creación permite elegir «¿Los jugadores pueden ver la opción de su compañero?». Con «No», cada jugador ve solo su opción mientras la pregunta está activa y debe hablar con su pareja para conocer la otra. Al cerrar la pregunta cada jugador sigue viendo solo su opción. Por defecto se ven las dos, también en partidas existentes. Aplica `npm run db:migrate` antes de arrancar la versión actualizada (Docker lo hace al iniciar). El profesor sigue viendo ambos textos: evita proyectarlos durante el debate si quieres mantenerlos ocultos.
 
-Al crear una partida, el profesor elige también la dificultad. El selector muestra los niveles con preguntas activas y su cantidad, además de «Todas las dificultades». El número de preguntas se ajusta al nivel elegido. Solo se sortean preguntas de ese nivel; si ya no hay suficientes, la creación se rechaza. «Sin especificar» agrupa las preguntas que no tienen dificultad asignada.
+### Imágenes en los enunciados
 
-En «Gestionar preguntas», cada pregunta dispone de un interruptor para activarla o desactivarla en el banco compartido. Solo las activas se seleccionan para nuevas partidas; las partidas ya creadas mantienen su copia. Las preguntas existentes y las nuevas empiezan activas. El formulario de creación muestra el número de preguntas activas disponibles. Los cambios de activación usan el mismo control de versión que la edición para detectar modificaciones simultáneas.
+Al crear o editar una pregunta puedes adjuntar un PNG, JPEG o WebP de hasta 5 MiB y 25 megapíxeles. Revisa la vista previa, sustituye o quita la imagen y añade un texto alternativo que la describa sin revelar la respuesta. El servidor guarda en MySQL una imagen WebP estática de hasta 1920 × 1440 píxeles. El profesor y los jugadores la ven bajo el enunciado. Las partidas ya creadas conservan la imagen y la descripción originales.
+
+### Categorías de preguntas
+
+En «Gestionar preguntas», crea una categoría privada y selecciónala al añadir una pregunta. En «Mis categorías», pulsa «Cambiar nombre», escribe el nuevo nombre y pulsa «Guardar nombre». Se conservan las preguntas y la visibilidad. Las partidas ya creadas mantienen el nombre anterior. «Publicar» permite a otros profesores consultar todas sus preguntas y usar las activas. Solo el propietario puede editar las preguntas de su categoría o cambiar la visibilidad. «Hacer privada» retira el acceso para futuras partidas. Las ya creadas conservan sus copias.
+
+Elige cuántas preguntas quieres de cada categoría disponible. Deja en cero las que no quieras incluir. El servidor comprueba la disponibilidad, sortea el cupo de cada categoría sin repetir preguntas y mezcla el conjunto. El total debe estar entre 1 y 20.
+
+### Exportar e importar categorías
+
+En «Gestionar preguntas», elige una categoría propia o pública y pulsa «Exportar categoría». El JSON contiene todas las preguntas activas e inactivas, soluciones, explicaciones, imágenes y textos alternativos. Guárdalo en privado. Se excluyen las preguntas eliminadas y los identificadores de cuentas.
+
+Pulsa «Importar categoría», abre el archivo y elige por nombre una categoría propia o escribe el nombre de una nueva categoría privada. Revisa el destino antes de confirmar. Si es público, otros profesores podrán ver las preguntas añadidas. La importación añade copias independientes y conserva las preguntas existentes. Repetirla genera duplicados. Si el archivo es inválido, el banco queda intacto. Cada archivo admite hasta 1000 preguntas y 32 MiB.
 
 ### Administración de profesores
 
@@ -70,12 +82,16 @@ La clasificación individual está desactivada. El interruptor «Ranking por equ
 
 ## Diagrama entidad-relación (E/R)
 
-Las nueve tablas de la aplicación siguen las [migraciones de Sequelize](backend/migrations). Sequelize también registra las migraciones en `SequelizeMeta` y los seeders en `SequelizeData`.
+Las once tablas de la aplicación siguen las [migraciones de Sequelize](backend/migrations). Sequelize también registra las migraciones en `SequelizeMeta` y los seeders en `SequelizeData`.
 
 Cada relación lleva el nombre de la clave foránea (FK), que referencia la clave primaria (PK) de la tabla de origen con `ON UPDATE CASCADE` y `ON DELETE RESTRICT`. UK indica una clave única de una columna. Solo los campos marcados con `NULL` admiten valores nulos. `uint` equivale a `INT UNSIGNED`. MySQL almacena los booleanos como `TINYINT(1)`.
 
 ```mermaid
 erDiagram
+    Teacher |o..o{ Category : teacherId
+    Category ||..o{ Question : categoryId
+    QuestionImage |o..o{ Question : imageId
+    QuestionImage |o..o{ GameQuestion : imageId
     Teacher ||..o{ Game : teacherId
     Game ||..o{ GameQuestion : gameId
     Question ||..o{ GameQuestion : questionId
@@ -146,6 +162,16 @@ erDiagram
         uint playerId FK, UK
         enum side "LEFT, RIGHT"
     }
+    Category {
+        uint id PK "AUTO_INCREMENT"
+        uint teacherId FK "NULL"
+        varchar(120) name
+        tinyint(1) isPublic "DEFAULT 0"
+    }
+    QuestionImage {
+        uint id PK "AUTO_INCREMENT"
+        mediumblob content
+    }
     Question {
         uint id PK "AUTO_INCREMENT"
         text statement
@@ -153,11 +179,12 @@ erDiagram
         varchar(120) rightOption
         enum correctOption "LEFT, RIGHT"
         text explanation
-        varchar(120) category
-        varchar(120) difficulty
         datetime(3) deletedAt "NULL"
         uint version "DEFAULT 0"
         tinyint(1) isActive "DEFAULT 1"
+        uint categoryId FK
+        uint imageId FK "NULL"
+        varchar(240) imageAlt "NULL"
     }
     GameQuestion {
         uint id PK "AUTO_INCREMENT"
@@ -165,6 +192,7 @@ erDiagram
         uint questionId FK
         uint position
         json questionSnapshot
+        uint imageId FK "NULL"
     }
     TeamAnswer {
         uint id PK "AUTO_INCREMENT"
@@ -188,8 +216,9 @@ erDiagram
 
 ### Restricciones de unicidad compuestas
 
+- **Category** — `UNIQUE(teacherId, name)` evita nombres repetidos para un mismo profesor. Las categorías del sistema tienen `teacherId` nulo.
 - **TeamMember** — `UNIQUE(teamId, side)` permite un jugador por lado. Además, `playerId` es único entre todos los equipos.
-- **GameQuestion** — `UNIQUE(gameId, position)` y `UNIQUE(gameId, questionId)` evitan repetir posiciones y preguntas en una partida. `questionSnapshot` conserva la pregunta, incluida su dificultad.
+- **GameQuestion** — `UNIQUE(gameId, position)` y `UNIQUE(gameId, questionId)` evitan repetir posiciones y preguntas en una partida. `questionSnapshot` conserva la pregunta, incluido el nombre de la categoría.
 - **TeamAnswer** — `UNIQUE(teamId, gameQuestionId)` permite como máximo una respuesta por equipo y ronda.
 
 El diagrama representa las cardinalidades de MySQL. Ni `Team.leftPlayerId` ni `Team.rightPlayerId` son únicos. MySQL admite de cero a dos filas de `TeamMember` por equipo. El backend crea los dos miembros y asigna sus lados al formar la pareja.

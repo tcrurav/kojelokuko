@@ -45,13 +45,15 @@ export interface Row {
   teamId: number;
   playerId: number;
   side: Side;
+  imageId: number | null;
+  imageAlt: string | null;
   statement: string;
   leftOption: string;
   rightOption: string;
   correctOption: Side;
   explanation: string;
-  category: string;
-  difficulty: string;
+  categoryId: number;
+  categoryRecord?: CategoryEntity;
   questionId: number;
   position: number;
   gameQuestionId: number;
@@ -68,14 +70,8 @@ export interface Row {
 }
 export type QuestionContent = Pick<
   Row,
-  | "statement"
-  | "leftOption"
-  | "rightOption"
-  | "correctOption"
-  | "explanation"
-  | "category"
-  | "difficulty"
->;
+  "statement" | "leftOption" | "rightOption" | "correctOption" | "explanation"
+> & { category: string; imageAlt?: string | null };
 export type Entity = Model<Row, Partial<Row>> & Row;
 const id = { type: D.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true };
 const integer = { type: D.INTEGER.UNSIGNED, allowNull: false };
@@ -153,7 +149,39 @@ export const TeamMember = model("TeamMember", {
   playerId: { ...integer, unique: true },
   side: { type: D.ENUM("LEFT", "RIGHT"), allowNull: false },
 });
+interface CategoryRow {
+  id: number;
+  teacherId: number | null;
+  name: string;
+  isPublic: boolean;
+}
+export type CategoryEntity = Model<CategoryRow, Partial<CategoryRow>> &
+  CategoryRow;
+export const Category = db.define<CategoryEntity>(
+  "Category",
+  {
+    id: { ...id },
+    teacherId: { type: D.INTEGER.UNSIGNED, allowNull: true },
+    name: { ...str },
+    isPublic: { type: D.BOOLEAN, allowNull: false, defaultValue: false },
+  },
+  { timestamps: false, freezeTableName: true },
+);
+type ImageRow = { id: number; content: Buffer };
+export const QuestionImage = db.define<
+  Model<ImageRow, Partial<ImageRow>> & ImageRow
+>(
+  "QuestionImage",
+  {
+    id: { ...id },
+    content: { type: D.BLOB("medium"), allowNull: false },
+  },
+  { timestamps: false, freezeTableName: true },
+);
+const optionalImage = { type: D.INTEGER.UNSIGNED, allowNull: true };
 export const Question = model("Question", {
+  imageId: optionalImage,
+  imageAlt: { type: D.STRING(240), allowNull: true },
   isActive: { type: D.BOOLEAN, allowNull: false, defaultValue: true },
   deletedAt: { type: D.DATE(3), allowNull: true, defaultValue: null },
   version: { type: D.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
@@ -162,10 +190,14 @@ export const Question = model("Question", {
   rightOption: str,
   correctOption: { type: D.ENUM("LEFT", "RIGHT"), allowNull: false },
   explanation: { type: D.TEXT, allowNull: false },
-  category: str,
-  difficulty: str,
+  categoryId: integer,
+});
+Question.belongsTo(Category, {
+  as: "categoryRecord",
+  foreignKey: "categoryId",
 });
 export const GameQuestion = model("GameQuestion", {
+  imageId: optionalImage,
   questionSnapshot: { type: D.JSON, allowNull: false },
   gameId: integer,
   questionId: integer,

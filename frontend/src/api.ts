@@ -17,6 +17,8 @@ export const messages: Record<string, string> = {
   timeout: "¡Tiempo agotado!",
   question_closed: "La pregunta está cerrada.",
   forbidden: "No tienes permiso para esta acción.",
+  invalid_image:
+    "Usa una imagen PNG, JPEG o WebP estática de hasta 5 MB y 25 megapíxeles.",
   invalid_input: "Revisa los campos introducidos.",
   already_exists: "Ese email ya está registrado.",
   no_teams: "Hace falta al menos un equipo completo.",
@@ -25,9 +27,16 @@ export const messages: Record<string, string> = {
   question_not_found:
     "Esta pregunta ya no está disponible. Actualiza el listado.",
   question_conflict:
-    "Otro profesor ha cambiado esta pregunta. Vuelve a abrirla desde el listado antes de guardar o eliminar.",
+    "Se ha modificado esta pregunta. Vuelve a abrirla desde el listado antes de guardar o eliminar.",
+  invalid_archive:
+    "El archivo contiene preguntas no válidas o tiene un formato incompatible.",
+  category_changed:
+    "La visibilidad de la categoría ha cambiado. Actualiza la página y comprueba el destino.",
+  category_too_large: "Cada archivo admite hasta 1000 preguntas y 32 MiB.",
+  duplicate_category: "Ya tienes una categoría con ese nombre.",
+  category_not_found: "Categoría no disponible o sin permiso para modificarla.",
   insufficient_questions:
-    "No hay suficientes preguntas activas para la dificultad elegida. Reduce el número, elige otra dificultad o activa más preguntas de ese nivel.",
+    "Alguna categoría ya no está disponible o no tiene suficientes preguntas activas. Actualiza la página y revisa las cantidades.",
 };
 export const errorText = (code: string) =>
   messages[code] || "No se pudo completar la acción. Inténtalo de nuevo.";

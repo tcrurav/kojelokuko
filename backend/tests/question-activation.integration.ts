@@ -32,8 +32,7 @@ test("Question activation persists and respects counts, permissions and version 
     rightOption: "Another option",
     correctOption: "LEFT",
     explanation: "Test explanation",
-    category: "Activation",
-    difficulty: "",
+    categoryId: 1,
   };
   const created = await request("/questions", "POST", content);
   assert.equal(created.status, 201);

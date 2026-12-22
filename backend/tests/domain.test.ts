@@ -60,7 +60,7 @@ test("The original seeder contains exactly 20 complete scenarios", async () => {
     },
   });
   assert.equal(rows.length, 20);
-  assert.equal(new Set(rows.map((r) => r.category)).size, 20);
+  assert.ok(rows.every((r) => r.categoryId === 2));
   for (const r of rows) {
     assert.ok(["LEFT", "RIGHT"].includes(String(r.correctOption)));
     for (const key of ["statement", "leftOption", "rightOption", "explanation"])

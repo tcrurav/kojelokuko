@@ -1,11 +1,16 @@
+import CategoryTransfer from "../components/CategoryTransfer";
+import { StatementImage } from "../components/StatementImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { api } from "../api";
 import type { BankQuestion, QuestionList } from "../question-types";
+import CategoryManager from "../components/CategoryManager";
+import { categoryLabel } from "../question-types";
 import QuestionEditor from "../components/QuestionEditor";
 import { ErrorBox } from "../components/ErrorBox";
 export default function Questions() {
   const [data, setData] = useState<QuestionList | null>(null);
+  const [categoryId, setCategoryId] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -35,7 +40,11 @@ export default function Questions() {
     setError("");
     void api<QuestionList>(
       "/questions?" +
-        new URLSearchParams({ search: query, page: String(page) }),
+        new URLSearchParams({
+          search: query,
+          page: String(page),
+          ...(categoryId ? { categoryId } : {}),
+        }),
     )
       .then((result) => {
         if (!current) return;
@@ -55,12 +64,13 @@ export default function Questions() {
     return () => {
       current = false;
     };
-  }, [query, page, reload, token]);
+  }, [query, page, reload, token, categoryId]);
   useEffect(() => {
     if (deleting) dialog.current?.showModal();
     else dialog.current?.close();
   }, [deleting]);
   if (!token) return <Navigate to="/teacher/login" replace />;
+  const editable = data?.categories.filter((c) => c.canEdit) ?? [];
   const open = (question: BankQuestion | null) => {
     setEditor({ question });
     setNotice("");
@@ -74,12 +84,12 @@ export default function Questions() {
           <span className="eyebrow">ESPACIO DEL PROFESOR</span>
           <h1>Banco de preguntas</h1>
           <p className="muted">
-            Un banco compartido para preparar el próximo debate. Solo las
-            preguntas activas se incluyen en nuevas partidas. Las partidas ya
-            creadas conservan su selección.
+            Crea categorías privadas o usa las que otros profesores han
+            compartido. Solo las preguntas activas se incluyen en nuevas
+            partidas. Las partidas ya creadas conservan su selección.
           </p>
         </div>
-        {!editor && (
+        {!editor && editable.length > 0 && (
           <button onClick={() => open(null)}>+ Nueva pregunta</button>
         )}
       </div>
@@ -91,6 +101,7 @@ export default function Questions() {
       {editor ? (
         <QuestionEditor
           key={editor.question?.id ?? "new"}
+          categories={editable}
           question={editor.question}
           onCancel={() => {
             setEditor(null);
@@ -106,7 +117,39 @@ export default function Questions() {
         />
       ) : (
         <>
+          <CategoryTransfer
+            categories={data?.categories ?? []}
+            onImported={(id) => {
+              setSearch("");
+              setQuery("");
+              setNotice("");
+              setPage(1);
+              setCategoryId(String(id));
+              setReload((n) => n + 1);
+            }}
+          />
+          <CategoryManager
+            categories={data?.categories ?? []}
+            onChange={() => setReload((n) => n + 1)}
+          />
           <div className="card question-toolbar">
+            <label>
+              Filtrar por categoría
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Todas las disponibles</option>
+                {data?.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {categoryLabel(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Buscar por enunciado o categoría
               <input
@@ -159,11 +202,19 @@ export default function Questions() {
                             {q.isActive ? "Activa" : "Desactivada"}
                           </span>
                           <span className="badge">{q.category}</span>
-                          {q.difficulty && (
-                            <span className="muted">{q.difficulty}</span>
+                          {!editable.some((c) => c.id === q.categoryId) && (
+                            <span className="muted">Solo lectura</span>
                           )}
                         </div>
                         <h2>{q.statement}</h2>
+                        {q.imageId && (
+                          <StatementImage
+                            key={q.imageId}
+                            source={{ questionId: q.id }}
+                            imageId={q.imageId}
+                            alt={q.imageAlt}
+                          />
+                        )}
                         <div className="question-options">
                           <div
                             className={
@@ -200,71 +251,62 @@ export default function Questions() {
                             {q.explanation}
                           </p>
                         </details>
-                        <div className="question-actions">
-                          <button
-                            className="secondary"
-                            role="switch"
-                            aria-checked={q.isActive}
-                            aria-label={`Pregunta activa: ${q.statement}`}
-                            disabled={busy}
-                            onClick={async () => {
-                              if (busy) return;
-                              setBusy(true);
-                              setNotice("");
-                              setError("");
-                              try {
-                                const updated = await api<BankQuestion>(
-                                  `/questions/${q.id}/activation`,
-                                  { version: q.version, isActive: !q.isActive },
-                                  "PUT",
-                                );
-                                setData((current) =>
-                                  current
-                                    ? {
-                                        ...current,
-                                        items: current.items.map((item) =>
-                                          item.id === updated.id
-                                            ? updated
-                                            : item,
-                                        ),
-                                        activeTotal:
-                                          current.activeTotal +
-                                          (updated.isActive ? 1 : -1),
-                                      }
-                                    : current,
-                                );
-                                setNotice(
-                                  updated.isActive
-                                    ? "Pregunta activada para nuevas partidas."
-                                    : "Pregunta desactivada. No aparecerá en nuevas partidas.",
-                                );
-                              } catch (e) {
-                                setError((e as Error).message);
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                          >
-                            {q.isActive ? "Desactivar" : "Activar"}
-                          </button>
-                          <button
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => open(q)}
-                          >
-                            Editar
-                          </button>
-                          <button
-                            className="danger"
-                            disabled={busy}
-                            onClick={() => {
-                              setDeleting(q);
-                              setDeleteError("");
-                            }}
-                          >
-                            Eliminar
-                          </button>
-                        </div>
+                        {editable.some((c) => c.id === q.categoryId) && (
+                          <div className="question-actions">
+                            <button
+                              className="secondary"
+                              role="switch"
+                              aria-checked={q.isActive}
+                              aria-label={`Pregunta activa: ${q.statement}`}
+                              disabled={busy}
+                              onClick={async () => {
+                                if (busy) return;
+                                setBusy(true);
+                                setNotice("");
+                                setError("");
+                                try {
+                                  const updated = await api<BankQuestion>(
+                                    `/questions/${q.id}/activation`,
+                                    {
+                                      version: q.version,
+                                      isActive: !q.isActive,
+                                    },
+                                    "PUT",
+                                  );
+                                  setReload((n) => n + 1);
+                                  setNotice(
+                                    updated.isActive
+                                      ? "Pregunta activada para nuevas partidas."
+                                      : "Pregunta desactivada. No aparecerá en nuevas partidas.",
+                                  );
+                                } catch (e) {
+                                  setError((e as Error).message);
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                            >
+                              {q.isActive ? "Desactivar" : "Activar"}
+                            </button>
+                            <button
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => open(q)}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              className="danger"
+                              disabled={busy}
+                              onClick={() => {
+                                setDeleting(q);
+                                setDeleteError("");
+                              }}
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        )}
                       </article>
                     ))}
                   </div>

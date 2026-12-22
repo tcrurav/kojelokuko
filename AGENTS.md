@@ -165,8 +165,9 @@ La base inicial contiene exactamente 20 preguntas en español. Cada una tiene:
 - opción derecha/negra;
 - opción correcta;
 - explicación;
-- categoría;
-- dificultad opcional.
+- categoría (`categoryId`).
+
+Las 20 preguntas originales y las 20 adicionales se distribuyen en las dos categorías públicas de documentación. Cada profesor controla la visibilidad de sus propias categorías.
 
 Deben favorecer debate razonable y no mera memorización. Temas preferentes: mantenibilidad, legibilidad, testing, Git, SQL, bases de datos, APIs, seguridad, algoritmos, debugging, arquitectura, concurrencia y diseño de software.
 

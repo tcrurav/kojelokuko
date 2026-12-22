@@ -15,7 +15,7 @@ An in-person programming competition for pairs. The teacher sets the pace. Playe
 
 Caddy is the only publicly exposed service. MySQL stores its data in `mysql_data`. The backend and database use the internal network. The frontend is built inside the Caddy image and served as a single-page application. The backend waits for MySQL to pass its health check and runs Sequelize migrations and seeders before starting. Deploy **a single backend instance**.
 
-The seeders provide 40 questions. The original 20 are of medium difficulty. The other 20 use easier scenarios for teachers with little programming experience. To add them to an existing installation, run `npm run db:seed` or start the updated backend in Docker. Sequelize tracks seeder runs in the database to prevent duplicates on restart. The application does not use `sync()`. Only use `db:seed:undo:all` on a development database where no games reference these questions.
+The two Sequelize seeders load 20 questions each into the public system categories `documentación-fáciles` and `documentación-difíciles`. Only administrators can edit system questions. Before upgrading, back up MySQL. The migration replaces the old topic and difficulty fields. It maps low or easy questions to the first category and all others to the second, preserving IDs and existing game snapshots. Run `npm run db:migrate` before `npm run db:seed`. Docker runs both automatically. Sequelize records completed seeders to prevent duplicates.
 
 ## Development
 
@@ -44,9 +44,21 @@ During a question, use “Ocultar respuestas en mi pantalla” (hide answers on 
 
 At game creation, “¿Los jugadores pueden ver la opción de su compañero?” asks whether players can see their partner’s option. Choose “No” to show each player only their own option, even after the question closes. Partners must discuss the other option. Both options are visible by default, including in existing games. Run `npm run db:migrate` before starting the updated version. Docker does this automatically. Teachers can still see both options, so hide them on the projector during discussion if necessary.
 
-Teachers also choose a difficulty. The selector lists levels with active questions, their counts and “Todas las dificultades” (all difficulties). The question count adjusts to the selected level. The server draws questions randomly from that selection and rejects game creation if too few remain. “Sin especificar” groups questions with no assigned difficulty.
+### Question images
 
-Under “Gestionar preguntas” (manage questions), toggle individual questions in the shared bank. New games draw only active questions. Existing games keep their own copies. Both existing and new questions start active. The creation form shows the available count. Activation changes use the same version checks as edits to detect concurrent updates.
+When creating or editing a question, select an optional PNG, JPEG or WebP file (up to 5 MiB and 25 megapixels). Preview, replace or remove it and add alternative text that describes the image without revealing the answer. The server stores a static WebP in MySQL, up to 1920 × 1440 pixels. Teachers and players see it below the prompt. Existing games retain their original image and description.
+
+### Question categories
+
+Under “Gestionar preguntas”, create a private category and select it when adding a question. Under “Mis categorías”, select “Cambiar nombre”, enter the new name and select “Guardar nombre”. Questions and visibility stay the same. Existing games keep the previous name. “Publicar” lets other teachers read every question in the category and use its active questions. Only the owner can edit the category’s questions or change visibility. “Hacer privada” revokes access for future games. Existing games retain their copies.
+
+Choose how many questions to draw from each available category. Leave unused categories at zero. The server checks availability, draws the requested number from each category without replacement and shuffles the combined set. The total must be between 1 and 20.
+
+### Exporting and importing categories
+
+In “Gestionar preguntas”, select one of your categories or a public category and click “Exportar categoría”. The JSON contains all active and inactive questions, solutions, explanations, images and alternative text. Keep it private. Deleted questions and account identifiers are excluded.
+
+Click “Importar categoría”, open the file and choose one of your own categories by name or enter a new private category name. Check the destination before confirming. Other teachers can see questions added to a public category. Importing appends independent copies, so importing twice duplicates the questions. Invalid files leave the bank unchanged. Each file supports up to 1,000 questions and 32 MiB.
 
 ### Teacher administration
 
@@ -70,12 +82,16 @@ Individual rankings are disabled. “Ranking por equipos tras cada pregunta” (
 
 ## Entity–relationship diagram (ER)
 
-The nine application tables follow the [Sequelize migrations](backend/migrations). Sequelize also tracks migrations in `SequelizeMeta` and seeders in `SequelizeData`.
+The eleven application tables follow the [Sequelize migrations](backend/migrations). Sequelize also tracks migrations in `SequelizeMeta` and seeders in `SequelizeData`.
 
 Each relationship is labelled with its foreign key (FK), which references the parent’s primary key (PK) with `ON UPDATE CASCADE` and `ON DELETE RESTRICT`. UK marks a single-column unique key. Only fields marked `NULL` allow null values. `uint` means `INT UNSIGNED`. MySQL stores booleans as `TINYINT(1)`.
 
 ```mermaid
 erDiagram
+    Teacher |o..o{ Category : teacherId
+    Category ||..o{ Question : categoryId
+    QuestionImage |o..o{ Question : imageId
+    QuestionImage |o..o{ GameQuestion : imageId
     Teacher ||..o{ Game : teacherId
     Game ||..o{ GameQuestion : gameId
     Question ||..o{ GameQuestion : questionId
@@ -146,6 +162,16 @@ erDiagram
         uint playerId FK, UK
         enum side "LEFT, RIGHT"
     }
+    Category {
+        uint id PK "AUTO_INCREMENT"
+        uint teacherId FK "NULL"
+        varchar(120) name
+        tinyint(1) isPublic "DEFAULT 0"
+    }
+    QuestionImage {
+        uint id PK "AUTO_INCREMENT"
+        mediumblob content
+    }
     Question {
         uint id PK "AUTO_INCREMENT"
         text statement
@@ -153,11 +179,12 @@ erDiagram
         varchar(120) rightOption
         enum correctOption "LEFT, RIGHT"
         text explanation
-        varchar(120) category
-        varchar(120) difficulty
         datetime(3) deletedAt "NULL"
         uint version "DEFAULT 0"
         tinyint(1) isActive "DEFAULT 1"
+        uint categoryId FK
+        uint imageId FK "NULL"
+        varchar(240) imageAlt "NULL"
     }
     GameQuestion {
         uint id PK "AUTO_INCREMENT"
@@ -165,6 +192,7 @@ erDiagram
         uint questionId FK
         uint position
         json questionSnapshot
+        uint imageId FK "NULL"
     }
     TeamAnswer {
         uint id PK "AUTO_INCREMENT"
@@ -188,8 +216,9 @@ erDiagram
 
 ### Composite unique constraints
 
+- **Category** — `UNIQUE(teacherId, name)` prevents duplicate names per teacher. System categories have a null `teacherId`.
 - **TeamMember** — `UNIQUE(teamId, side)` allows one player per side. `playerId` is also unique across teams.
-- **GameQuestion** — `UNIQUE(gameId, position)` and `UNIQUE(gameId, questionId)` prevent repeated positions and questions within a game. `questionSnapshot` preserves the question, including its difficulty.
+- **GameQuestion** — `UNIQUE(gameId, position)` and `UNIQUE(gameId, questionId)` prevent repeated positions and questions within a game. `questionSnapshot` preserves the question, including the category name.
 - **TeamAnswer** — `UNIQUE(teamId, gameQuestionId)` allows at most one answer per team per round.
 
 The diagram shows MySQL cardinalities. Neither `Team.leftPlayerId` nor `Team.rightPlayerId` is unique. MySQL allows zero to two `TeamMember` rows per team. The backend creates both members and assigns their sides when a pair forms.

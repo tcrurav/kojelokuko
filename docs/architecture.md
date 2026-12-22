@@ -125,7 +125,18 @@ No persistir `socket.id` como identidad principal.
 
 Validar además que ambos jugadores pertenecen al mismo `gameId`.
 
+### Category
+- `id`, `name`, `teacherId` FK opcional, `isPublic` inicialmente falso.
+- UNIQUE `(teacherId, name)`. Las dos categorías de documentación carecen de propietario y sus preguntas las gestionan los administradores.
+
+### QuestionImage
+
+Cada imagen se guarda una sola vez en MySQL (`id`, `content MEDIUMBLOB`). Las escrituras autenticadas de preguntas admiten hasta 7 MiB de JSON. El campo `image` acepta una URL de datos PNG, JPEG o WebP de hasta 5 MiB decodificados. Omitirlo conserva la imagen y enviar `null` la quita. Sharp valida el formato y el límite de 25 megapíxeles y genera WebP sin metadatos de hasta 1920 × 1440. Las imágenes se sustituyen mediante una referencia nueva.
+
+El banco usa `GET /api/questions/:id/images/:imageId` con los permisos de la categoría. La partida usa `GET /api/games/:id/images/:imageId` con la sesión del profesor o jugador y la referencia de la ronda actual. Socket.IO solo envía la referencia y el texto alternativo. Al cambiar una imagen se conserva si hay partidas que la usan.
+
 ### Question
+- `imageId` FK opcional a QuestionImage, `imageAlt` opcional (240 caracteres).
 - `isActive` BOOLEAN NOT NULL DEFAULT true, añadido mediante migración `202609120004-question-activation.cjs`.
 - `id`
 - `statement`
@@ -133,11 +144,11 @@ Validar además que ambos jugadores pertenecen al mismo `gameId`.
 - `rightOption`
 - `correctOption` ENUM `LEFT|RIGHT`
 - `explanation`
-- `category`
-- `difficulty`
+- `categoryId` FK obligatoria
 - timestamps si se desea.
 
 ### GameQuestion
+- `imageId` FK opcional a QuestionImage. El texto alternativo queda en `questionSnapshot`.
 Congela selección/orden:
 - `id`
 - `gameId` FK
@@ -315,9 +326,13 @@ En profesor, mostrar transporte efectivo consultando `socket.io.engine.transport
 
 ## 12. Flujo de creación de partida
 
-`POST /api/games` acepta `difficulty` opcional (texto de hasta 120 caracteres): omitirlo selecciona todos los niveles y una cadena vacía selecciona preguntas sin nivel. El servidor filtra por dificultad antes de sortear y comprueba disponibilidad dentro de la transacción. `GET /api/questions` incluye `difficulties` con recuentos globales de preguntas activas no borradas por nivel, independientes de la búsqueda y paginación. La selección queda congelada en `GameQuestion`, incluida la dificultad en su snapshot; no requiere cambios de esquema.
+Los profesores autenticados acceden a `GET /api/categories` para consultar sus categorías y las públicas con recuentos de preguntas activas. `POST /api/categories` recibe `{name, isPublic?}`. Solo el propietario puede usar `PUT /api/categories/:id` con `{isPublic}` para cambiar la visibilidad o `{name}` para renombrar. El nombre se recorta y debe tener entre 1 y 120 caracteres. Los duplicados del mismo propietario devuelven 409. Las preguntas se filtran por acceso y opcionalmente por `categoryId`. Las escrituras comprueban la propiedad en origen y destino.
 
-La selección excluye preguntas borradas y desactivadas (`deletedAt IS NULL AND isActive = true`). `PUT /api/questions/:id/activation` requiere profesor activo y `{version, isActive}` validado con Zod; bloquea la fila y aumenta la versión, compartida con edición y borrado. El listado conserva preguntas activas/desactivadas y devuelve `activeTotal` global para configurar partidas. El cambio de activación no modifica los snapshots `GameQuestion` existentes.
+La exportación autenticada `GET /api/categories/:id/export` devuelve JSON `koje-lo-kuko/category` versión 1 con nombre y preguntas, sin IDs ni permisos. Las imágenes se incluyen como datos WebP en base64. `POST /api/categories/import` acepta `{archive, destination}`, con `{id, isPublic}` para una categoría propia existente o `{name}` para crear una privada. El servidor valida el archivo (1000 preguntas y 32 MiB como máximo), procesa las imágenes y añade los registros en una transacción. Bloquea el destino existente y comprueba su visibilidad para evitar publicar por accidente.
+
+`POST /api/games` recibe `categories: [{categoryId, count}]`, `questionDurationSeconds` y opcionalmente `showPartnerOption`. Se rechazan categorías duplicadas, cupos no positivos y totales superiores a 20. Dentro de la transacción se validan acceso y disponibilidad, se sortea cada cupo y se mezcla el resultado. `GameQuestion.questionSnapshot` guarda el nombre de categoría y el contenido de cada pregunta.
+
+La selección excluye preguntas borradas y desactivadas (`deletedAt IS NULL AND isActive = true`). `PUT /api/questions/:id/activation` requiere permisos de edición y `{version, isActive}` validado con Zod; bloquea la fila y aumenta la versión, compartida con edición y borrado. El listado conserva preguntas activas/desactivadas y devuelve `activeTotal` visible para configurar partidas. El cambio de activación no modifica los snapshots `GameQuestion` existentes.
 
 Transacción/servicio:
 1. validar configuración;
@@ -535,7 +550,7 @@ El arranque debe esperar a MySQL. Documentar si las migraciones se ejecutan auto
 
 Seeder: exactamente 20 preguntas iniciales, con `up` y `down` razonables e idempotencia controlada.
 
-El seeder adicional `202609130001-easy-questions.cjs` incorpora 20 preguntas de dificultad baja sin modificar el original. Omite IDs para que MySQL los asigne sin colisionar con preguntas creadas por profesores. Sequelize registra cada seeder ejecutado; el banco incluido suma 40 preguntas.
+Los dos seeders suman 40 preguntas. La migración `202612220001-question-categories.cjs` crea las categorías de documentación con identificadores 1 y 2 y reclasifica el banco existente antes de retirar las columnas anteriores. Los seeders conservan sus nombres para evitar duplicados.
 
 ## 25. Seguridad
 

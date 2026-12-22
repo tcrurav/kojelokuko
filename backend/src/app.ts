@@ -1,4 +1,6 @@
+import { exportCategory, importCategory } from "./category-transfer";
 import express, { Request, Response, NextFunction } from "express";
+import { encodeImage, readImage } from "./images";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcrypt";
@@ -13,13 +15,24 @@ import {
   listTeachers,
   changeTeacher,
 } from "./administration";
-import { createGame, join, hash, Identity, snapshot } from "./services";
+import {
+  gameImage,
+  createGame,
+  join,
+  hash,
+  Identity,
+  snapshot,
+} from "./services";
 import {
   createQuestion,
-  setQuestionActive,
+  changeQuestion,
+  categorySchema,
+  categoryUpdateSchema,
+  createCategory,
+  listCategories,
+  updateCategory,
+  selectionSchema,
   questionActivationSchema,
-  updateQuestion,
-  deleteQuestion,
   getQuestion,
   listQuestions,
   questionSchema,
@@ -85,6 +98,12 @@ export async function authenticate(
   }
 }
 export function errorPayload(error: unknown) {
+  if (error instanceof Error && "type" in error) {
+    if (error.type === "entity.too.large")
+      return { status: 413, error: "invalid_input" };
+    if (error.type === "entity.parse.failed")
+      return { status: 400, error: "invalid_input" };
+  }
   if (error instanceof AppError)
     return { status: error.status, error: error.code };
   if (error instanceof z.ZodError)
@@ -117,6 +136,27 @@ const credentials = z.object({
 export const app = express();
 app.set("trust proxy", process.env.NODE_ENV === "production" ? 1 : false);
 app.use(helmet());
+function teacherBody(limit: string) {
+  const parse = express.json({ limit });
+  return (req: Request, res: Response, next: NextFunction) => {
+    teacherOnly(req)
+      .then((who) => {
+        res.locals.teacherId = who.id;
+        parse(req, res, next);
+      })
+      .catch(next);
+  };
+}
+const questionBody = teacherBody("7mb");
+app.post(
+  "/api/categories/import",
+  teacherBody("33mb"),
+  wrap(async (req, res) => {
+    res.status(201).json(await importCategory(res.locals.teacherId, req.body));
+  }),
+);
+app.post("/api/questions", questionBody);
+app.put("/api/questions/:id", questionBody);
 app.use(express.json({ limit: "16kb" }));
 app.get(
   "/api/health",
@@ -182,7 +222,7 @@ const teacherOnly = async (req: Request) => {
   requireThat(who.kind === "teacher", "forbidden", 403);
   return who;
 };
-const questionId = (req: Request) =>
+const resourceId = (req: Request) =>
   z.coerce.number().int().positive().parse(req.params.id);
 app.get(
   "/api/admin/teachers",
@@ -203,7 +243,7 @@ app.put(
     const who = await teacherOnly(req);
     await requireAdministrator(who.id);
     const data = z.object({ isActive: z.boolean() }).strict().parse(req.body);
-    await changeTeacher(who.id, questionId(req), data.isActive);
+    await changeTeacher(who.id, resourceId(req), data.isActive);
     res.json({ ok: true });
   }),
 );
@@ -211,58 +251,142 @@ app.delete(
   "/api/admin/teachers/:id",
   wrap(async (req, res) => {
     const who = await teacherOnly(req);
-    await changeTeacher(who.id, questionId(req), null);
+    await changeTeacher(who.id, resourceId(req), null);
     res.json({ ok: true });
+  }),
+);
+app.get(
+  "/api/categories/:id/export",
+  wrap(async (req, res) => {
+    const who = await teacherOnly(req);
+    res
+      .set("Cache-Control", "private, no-store")
+      .attachment("category.json")
+      .json(await exportCategory(who.id, resourceId(req)));
+  }),
+);
+app.get(
+  "/api/categories",
+  wrap(async (req, res) => {
+    res.json(await listCategories((await teacherOnly(req)).id));
+  }),
+);
+app.post(
+  "/api/categories",
+  wrap(async (req, res) => {
+    const who = await teacherOnly(req);
+    res
+      .status(201)
+      .json(await createCategory(who.id, categorySchema.parse(req.body)));
+  }),
+);
+app.put(
+  "/api/categories/:id",
+  wrap(async (req, res) => {
+    const who = await teacherOnly(req);
+    res.json(
+      await updateCategory(
+        who.id,
+        resourceId(req),
+        categoryUpdateSchema.parse(req.body),
+      ),
+    );
   }),
 );
 app.get(
   "/api/questions",
   wrap(async (req, res) => {
-    await teacherOnly(req);
+    const who = await teacherOnly(req);
     const query = questionQuerySchema.parse(req.query);
-    res.json(await listQuestions(query.search, query.page));
+    res.json(await listQuestions(who.id, query));
   }),
 );
 app.get(
   "/api/questions/:id",
   wrap(async (req, res) => {
-    await teacherOnly(req);
-    res.json(await getQuestion(questionId(req)));
+    const who = await teacherOnly(req);
+    res.json(await getQuestion(who.id, resourceId(req)));
   }),
 );
+const imageId = (req: Request) =>
+  z.coerce.number().int().positive().parse(req.params.imageId);
+function sendImage(res: Response, content: Buffer) {
+  res
+    .set("Cache-Control", "private, no-store")
+    .type("image/webp")
+    .send(content);
+}
+app.get(
+  "/api/questions/:id/images/:imageId",
+  wrap(async (req, res) => {
+    const who = await teacherOnly(req);
+    const question = await getQuestion(who.id, resourceId(req));
+    sendImage(res, await readImage(question.imageId, imageId(req)));
+  }),
+);
+app.get(
+  "/api/games/:id/images/:imageId",
+  wrap(async (req, res) => {
+    sendImage(
+      res,
+      await gameImage(await identity(req), resourceId(req), imageId(req)),
+    );
+  }),
+);
+async function prepareQuestion(input: z.infer<typeof questionSchema>) {
+  const { image, ...fields } = input;
+  return {
+    ...fields,
+    image: typeof image === "string" ? await encodeImage(image) : image,
+  };
+}
 app.post(
   "/api/questions",
   wrap(async (req, res) => {
-    await teacherOnly(req);
-    res.status(201).json(await createQuestion(questionSchema.parse(req.body)));
+    res
+      .status(201)
+      .json(
+        await createQuestion(
+          res.locals.teacherId,
+          await prepareQuestion(questionSchema.parse(req.body)),
+        ),
+      );
   }),
 );
 app.put(
   "/api/questions/:id/activation",
   wrap(async (req, res) => {
-    await teacherOnly(req);
+    const who = await teacherOnly(req);
     const data = questionActivationSchema.parse(req.body);
     res.json(
-      await setQuestionActive(questionId(req), data.version, data.isActive),
+      await changeQuestion(who.id, resourceId(req), data.version, {
+        isActive: data.isActive,
+      }),
     );
   }),
 );
 app.put(
   "/api/questions/:id",
   wrap(async (req, res) => {
-    await teacherOnly(req);
     const data = questionUpdateSchema.parse(req.body);
     res.json(
-      await updateQuestion(questionId(req), data.version, data.question),
+      await changeQuestion(
+        res.locals.teacherId,
+        resourceId(req),
+        data.version,
+        await prepareQuestion(data.question),
+      ),
     );
   }),
 );
 app.delete(
   "/api/questions/:id",
   wrap(async (req, res) => {
-    await teacherOnly(req);
+    const who = await teacherOnly(req);
     const data = questionVersionSchema.parse(req.body);
-    await deleteQuestion(questionId(req), data.version);
+    await changeQuestion(who.id, resourceId(req), data.version, {
+      deletedAt: new Date(),
+    });
     res.json({ ok: true });
   }),
 );
@@ -300,9 +424,8 @@ app.post(
     requireThat(who.kind === "teacher", "forbidden", 403);
     const data = z
       .object({
-        questionCount: z.number().int().min(1).max(20),
+        categories: selectionSchema,
         questionDurationSeconds: z.number().int().min(10).max(120),
-        difficulty: z.string().trim().max(120).optional(),
         showPartnerOption: z.boolean().default(true),
       })
       .strict()
@@ -312,9 +435,8 @@ app.post(
       .json(
         await createGame(
           who.id,
-          data.questionCount,
+          data.categories,
           data.questionDurationSeconds,
-          data.difficulty,
           data.showPartnerOption,
         ),
       );

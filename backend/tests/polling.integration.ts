@@ -18,7 +18,10 @@ test(
       const game = (
         await http<Game>(
           "/games",
-          { questionCount: 1, questionDurationSeconds: 10 },
+          {
+            categories: [{ categoryId: 1, count: 1 }],
+            questionDurationSeconds: 10,
+          },
           teacherSession.data.token,
         )
       ).data;
@@ -200,7 +203,13 @@ test(
       assert.equal(me.data.passwordHash, undefined);
       const made = await http<Game>(
         "/games",
-        { questionCount: 5, questionDurationSeconds: 10 },
+        {
+          categories: [
+            { categoryId: 1, count: 2 },
+            { categoryId: 2, count: 3 },
+          ],
+          questionDurationSeconds: 10,
+        },
         token,
       );
       assert.equal(made.status, 201);
@@ -218,7 +227,10 @@ test(
         (
           await http(
             "/games",
-            { questionCount: 21, questionDurationSeconds: 10 },
+            {
+              categories: [{ categoryId: 1, count: 21 }],
+              questionDurationSeconds: 10,
+            },
             token,
           )
         ).status,

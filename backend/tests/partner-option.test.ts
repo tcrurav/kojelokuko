@@ -26,14 +26,15 @@ test("Players cannot see hidden partner options after question closure or reconn
     correctOption: "LEFT" as const,
     explanation: "Explanation",
     category: "Test",
-    difficulty: "Easy",
   };
   type Run = (tx: object) => Promise<unknown>;
   t.mock.method(
     db,
     "transaction",
     async (optionsOrRun: object | Run, run?: Run) =>
-      (typeof optionsOrRun === "function" ? optionsOrRun : run!)({ LOCK: { UPDATE: "UPDATE" } }),
+      (typeof optionsOrRun === "function" ? optionsOrRun : run!)({
+        LOCK: { UPDATE: "UPDATE" },
+      }),
   );
   t.mock.method(Game, "findByPk", async () => game);
   t.mock.method(Player, "findOne", async () =>
@@ -86,4 +87,3 @@ test("Players cannot see hidden partner options after question closure or reconn
 test("Games show both options by default", () => {
   assert.equal(Game.build().showPartnerOption, true);
 });
-

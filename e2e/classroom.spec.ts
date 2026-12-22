@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { activateTestTeacher } from "../backend/tests/admin-session";
 test("A teacher and two players complete a round using the keyboard and mobile button", async ({
@@ -25,11 +26,53 @@ test("A teacher and two players complete a round using the keyboard and mobile b
   await page.getByRole("link", { name: "Volver al acceso" }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("Browser-test-12345");
+  const login = page.waitForResponse((r) =>
+    r.url().endsWith("/api/auth/login"),
+  );
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.getByRole("combobox", { name: /^Preguntas/ }).selectOption("2");
+  const headers = {
+    Authorization: "Bearer " + (await (await login).json()).token,
+  };
+  const image =
+    "data:image/webp;base64," +
+    readFileSync(
+      "frontend/src/assets/images/Logo_Kojelo_Kuko_web.webp",
+    ).toString("base64");
+  const ids: number[] = [];
+  for (const name of ["Round A", "Round B"]) {
+    const category = await page.request.post("/api/categories", {
+      headers,
+      data: { name },
+    });
+    const question = await page.request.post("/api/questions", {
+      headers,
+      data: {
+        categoryId: (await category.json()).id,
+        statement: "Which option matches the image?",
+        leftOption: "First",
+        rightOption: "Second",
+        correctOption: "LEFT",
+        explanation: "First option",
+        image,
+        imageAlt: "Game logo",
+      },
+    });
+    expect(question.status()).toBe(201);
+    ids.push((await question.json()).id);
+  }
+  await page.reload();
+  await page.getByRole("spinbutton", { name: /Round A/ }).fill("1");
+  await page.getByRole("spinbutton", { name: /Round B/ }).fill("1");
   await page.getByLabel("Segundos por pregunta").selectOption("30");
   await page.getByRole("button", { name: "Crear partida" }).click();
   const code = await page.locator(".game-code").innerText();
+  for (const id of ids) {
+    const response = await page.request.delete("/api/questions/" + id, {
+      headers,
+      data: { version: 0 },
+    });
+    expect(response.ok()).toBeTruthy();
+  }
   await page.goto(page.url() + "?polling");
   await expect(page.getByRole("status")).toContainText("polling");
   const ctxA = await browser.newContext();
@@ -79,6 +122,8 @@ test("A teacher and two players complete a round using the keyboard and mobile b
     await expect(
       b.getByRole("button", { name: "RESPONDER COMO NEGRO" }),
     ).toBeEnabled();
+    for (const client of [page, a, b])
+      await expect(client.getByAltText("Game logo")).toBeVisible();
     await b.screenshot({
       path: "test-results/mobile-question.png",
       fullPage: true,
@@ -90,6 +135,7 @@ test("A teacher and two players complete a round using the keyboard and mobile b
     ).toBeVisible();
     await expect(a.locator(".feedback")).toBeVisible();
     await b.reload();
+    await expect(b.getByAltText("Game logo")).toBeVisible();
     await expect(b.locator(".role")).toContainText("NEGRO / DERECHA");
     await expect(b.locator(".feedback")).toContainText("Respondió");
     await expect(page.getByRole("switch")).not.toBeChecked();
