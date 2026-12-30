@@ -25,7 +25,7 @@ export default function Join() {
   const [busy, setBusy] = useState(false);
   return (
     <main className="narrow">
-      <span className="eyebrow">EL RETO OS ESPERA</span>
+      <span className="eyebrow">el reto te espera</span>
       <h1>{valid ? "¿Quién juega?" : "Entra en la partida"}</h1>
       <form
         className="card"
@@ -102,7 +102,7 @@ export default function Join() {
         )}
         <ErrorBox message={error} />
         <button disabled={busy}>
-          {busy ? "Conectando…" : valid ? "¡Dentro! →" : "Comprobar código →"}
+          {busy ? "Conectando…" : valid ? "¡Dentro!" : "Comprobar código"}
         </button>
       </form>
     </main>

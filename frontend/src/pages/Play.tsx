@@ -124,7 +124,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
       <main className="narrow">
         <h1>Conectando al aula…</h1>
         <ErrorBox message={error} />
-        <Link to={teacher ? "/teacher/login" : "/join"}>Volver a entrar →</Link>
+        <Link to={teacher ? "/teacher/login" : "/join"}>Volver a entrar</Link>
       </main>
     );
   const { game, question } = state;
@@ -184,7 +184,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   free.length ? setConfirm(true) : send("game:start")
                 }
               >
-                Iniciar competición →
+                Iniciar competición
               </button>
               {confirm && (
                 <div className="card" role="alert">
@@ -325,7 +325,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                             })
                           }
                         >
-                          Está a mi derecha →
+                          Está a mi derecha
                         </button>
                       </div>
                     </div>
@@ -385,7 +385,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                     {team.name} ·{" "}
                     {side === "LEFT"
                       ? "← ⚪ BLANCO / IZQUIERDA"
-                      : "⚫ NEGRO / DERECHA →"}
+                      : "⚫ NEGRO / DERECHA"}
                   </strong>
                   <p>
                     Tu pareja:{" "}
@@ -576,8 +576,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   >
                     {game.currentQuestionIndex
                       ? "Siguiente pregunta"
-                      : "Empezar primera pregunta"}{" "}
-                    →
+                      : "Empezar primera pregunta"}
                   </button>
                 )}
               {active && (
@@ -617,7 +616,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
             </div>
           )}
           {game.status === "FINISHED" && (
-            <Link to={teacher ? "/teacher" : "/"}>Volver al inicio →</Link>
+            <Link to={teacher ? "/teacher" : "/"}>Volver al inicio</Link>
           )}
         </>
       )}

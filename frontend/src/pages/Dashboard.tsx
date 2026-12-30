@@ -52,7 +52,7 @@ export default function Dashboard() {
         </button>
       </div>
       <div className="card bank-access">
-        {admin && <Link to="/admin">Administrar profesores →</Link>}
+        {admin && <Link to="/admin">Administrar profesores</Link>}
         <div>
           <h2>Preguntas y respuestas</h2>
           <p>
@@ -62,7 +62,7 @@ export default function Dashboard() {
           </p>
         </div>
         <Link className="button-link" to="/teacher/questions">
-          Gestionar preguntas →
+          Gestionar preguntas
         </Link>
       </div>
       <form
@@ -144,7 +144,7 @@ export default function Dashboard() {
             Si eliges «No», tendrán que compartir sus opciones hablando.
           </small>
         </label>
-        <button disabled={busy || !valid}>Crear partida →</button>
+        <button disabled={busy || !valid}>Crear partida</button>
       </form>
       <ErrorBox message={error} />
       <h2>Tus partidas</h2>
@@ -156,7 +156,7 @@ export default function Dashboard() {
               {g.questionCount} preguntas · {g.questionDurationSeconds} segundos
             </p>
             <span className="badge">
-              {g.status === "FINISHED" ? "Finalizada" : "Abrir partida →"}
+              {g.status === "FINISHED" ? "Finalizada" : "Abrir partida"}
             </span>
           </Link>
         ))}

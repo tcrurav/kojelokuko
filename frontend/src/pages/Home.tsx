@@ -33,14 +33,12 @@ export default function Home() {
       </div>
       <div className="choices">
         <Link className="card home-card" to="/teacher">
-          <span>✦</span>
           <h2>Soy profesor</h2>
-          <p>Prepara el reto y dirige la clase →</p>
+          <p>Prepara el reto y dirige la clase</p>
         </Link>
         <Link className="card home-card lime" to="/join">
-          <span>↵</span>
           <h2>Soy alumno</h2>
-          <p>Entra con tu código y busca pareja →</p>
+          <p>Entra con tu código y busca pareja</p>
         </Link>
       </div>
       <p className="muted">
