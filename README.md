@@ -50,6 +50,8 @@ Al crear o editar una pregunta puedes adjuntar un PNG, JPEG o WebP de hasta 5 Mi
 
 ### Categorías de preguntas
 
+Las opciones distinguen mayúsculas y minúsculas (`True` y `true` son válidas). Se ignoran los espacios al principio y al final de cada opción.
+
 En «Gestionar preguntas», crea una categoría privada y selecciónala al añadir una pregunta. En «Mis categorías», pulsa «Cambiar nombre», escribe el nuevo nombre y pulsa «Guardar nombre». Se conservan las preguntas y la visibilidad. Las partidas ya creadas mantienen el nombre anterior. «Publicar» permite a otros profesores consultar todas sus preguntas y usar las activas. Solo el propietario puede editar las preguntas de su categoría o cambiar la visibilidad. «Hacer privada» retira el acceso para futuras partidas. Las ya creadas conservan sus copias.
 
 Elige cuántas preguntas quieres de cada categoría disponible. Deja en cero las que no quieras incluir. El servidor comprueba la disponibilidad, sortea el cupo de cada categoría sin repetir preguntas y mezcla el conjunto. El total debe estar entre 1 y 20.

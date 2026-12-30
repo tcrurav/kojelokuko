@@ -80,10 +80,7 @@ export default function QuestionEditor({
           e.preventDefault();
           if (busy || reading) return;
           setError("");
-          if (
-            draft.leftOption.trim().toLocaleLowerCase() ===
-            draft.rightOption.trim().toLocaleLowerCase()
-          ) {
+          if (draft.leftOption.trim() === draft.rightOption.trim()) {
             setError("Las dos opciones deben ser diferentes.");
             return;
           }

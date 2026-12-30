@@ -25,7 +25,7 @@ export const questionFields = z
   })
   .strict();
 export const distinctOptions = (q: z.infer<typeof questionFields>) =>
-  q.leftOption.toLocaleLowerCase() !== q.rightOption.toLocaleLowerCase();
+  q.leftOption !== q.rightOption;
 export const questionSchema = questionFields
   .extend({ categoryId: z.number().int().positive() })
   .refine(distinctOptions, {
