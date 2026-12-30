@@ -555,6 +555,26 @@ button:disabled {
   height: 100%;
   pointer-events: none;
   z-index: 10;
+  overflow: hidden;
+}
+.podium-confetti i {
+  position: absolute;
+  top: -20px;
+  height: 8px;
+  border-radius: 2px;
+  animation: confetti-fall linear infinite;
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translate(-2vw, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(2vw, calc(50vh + 20px)) rotate(330deg) rotateX(400deg);
+  }
+  100% {
+    transform: translate(-2vw, calc(100vh + 40px)) rotate(660deg)
+      rotateX(800deg);
+  }
 }
 .podium {
   display: grid;
