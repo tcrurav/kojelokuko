@@ -150,7 +150,29 @@ test("A teacher and two players complete a round using the keyboard and mobile b
     await expect(page.locator(".rankings")).toBeVisible();
     await page.getByRole("switch", { name: /Ranking por equipos/ }).click();
     await expect(a.locator(".rankings")).toHaveCount(0);
+    await expect(page.locator(".podium-confetti")).toHaveCount(0);
+    await b.emulateMedia({ reducedMotion: "reduce" });
     await page.getByRole("button", { name: "Mostrar podio final" }).click();
+    await expect(page.locator(".podium-confetti")).toBeVisible();
+    await page.waitForFunction(
+      () => {
+        const canvas =
+          document.querySelector<HTMLCanvasElement>(".podium-confetti");
+        if (!canvas?.width || !canvas.height) return false;
+        return canvas
+          .getContext("2d")
+          ?.getImageData(0, 0, canvas.width, canvas.height)
+          .data.some((value) => value > 0);
+      },
+      undefined,
+      { timeout: 2500 },
+    );
+    await expect(a.locator(".podium-confetti")).toBeVisible();
+    await expect(b.locator(".podium")).toBeVisible();
+    await expect(b.locator(".podium-confetti")).toBeHidden();
+    await expect(page.locator(".podium-confetti")).toBeHidden({
+      timeout: 6500,
+    });
     await expect(
       page.getByRole("heading", { name: "¡Un aplauso para el aula!" }),
     ).toBeVisible();

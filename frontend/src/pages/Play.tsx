@@ -1,4 +1,5 @@
 import { tr, translateMessage } from "../i18n";
+import { PodiumConfetti } from "../components/PodiumConfetti";
 import { StatementImage } from "../components/StatementImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -555,6 +556,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
               </h1>
               {game.status === "FINISHED" && (
                 <div className="podium">
+                  <PodiumConfetti key={game.id} />
                   {state.teamRanking.slice(0, 3).map((r, i) => (
                     <div className="card" key={r.id}>
                       <span>{["🥇", "🥈", "🥉"][i]}</span>
