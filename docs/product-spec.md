@@ -296,7 +296,7 @@ El profesor decide cuándo continuar.
 ## 22. Fin de partida
 
 Tras la última pregunta:
-- podio de equipos (1.º, 2.º, 3.º);
+- podio de equipos (1.º, 2.º, 3.º) con una ráfaga de confeti de cuatro segundos para profesores y jugadores, salvo si el dispositivo solicita movimiento reducido;
 - clasificación completa;
 - solo clasificación por equipos;
 - mensaje celebratorio;
