@@ -24,14 +24,16 @@ export function requireThat(
 ): asserts condition {
   if (!condition) throw new AppError(code, status);
 }
-export function score(correct: boolean, remaining: number, duration: number) {
-  return correct
-    ? 1000 +
-        Math.round(
-          (500 * Math.max(0, Math.min(duration, remaining))) /
-            Math.max(1, duration),
-        )
-    : 0;
+export function score(
+  correct: boolean,
+  remaining: number,
+  duration: number,
+  speedBonusEnabled = true,
+) {
+  if (!correct) return 0;
+  if (!speedBonusEnabled) return 1000;
+  const bounded = Math.max(0, Math.min(duration, remaining));
+  return 1000 + Math.round((500 * bounded) / Math.max(1, duration));
 }
 export function gameCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

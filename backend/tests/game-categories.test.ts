@@ -4,6 +4,9 @@ import { db, Game, GameQuestion, Question } from "../src/db";
 import { createGame } from "../src/services";
 import { selectionSchema } from "../src/questions";
 
+test("Games keep the speed bonus by default", () => {
+  assert.equal(Game.build().speedBonusEnabled, true);
+});
 test("Selections require unique categories, positive integers and at most twenty questions", () => {
   const item = { categoryId: 1, count: 10 };
   for (const value of [
@@ -36,10 +39,15 @@ test("A game draws exactly the requested number from each category and freezes c
       statement: "Text",
     })),
   );
-  t.mock.method(Game, "create", async (data: { questionCount: number }) => {
-    assert.equal(data.questionCount, 3);
-    return { id: 42 };
-  });
+  t.mock.method(
+    Game,
+    "create",
+    async (data: { questionCount: number; speedBonusEnabled: boolean }) => {
+      assert.equal(data.speedBonusEnabled, false);
+      assert.equal(data.questionCount, 3);
+      return { id: 42 };
+    },
+  );
   const insert = t.mock.method(
     GameQuestion,
     "bulkCreate",
@@ -69,6 +77,8 @@ test("A game draws exactly the requested number from each category and freezes c
       { categoryId: 2, count: 1 },
     ],
     20,
+    true,
+    false,
   );
   assert.equal(insert.mock.callCount(), 1);
   await assert.rejects(createGame(1, [{ categoryId: 2, count: 3 }], 20), {

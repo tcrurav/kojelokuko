@@ -8,6 +8,7 @@ export interface Game {
   questionExpiresAt: string | null;
   rankingView: string;
   showPartnerOption: boolean;
+  speedBonusEnabled: boolean;
 }
 export interface Player {
   id: number;

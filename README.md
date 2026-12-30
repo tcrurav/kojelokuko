@@ -78,6 +78,8 @@ Las pruebas de integración requieren las credenciales del administrador en el e
 
 El profesor crea una partida (1–20 preguntas y 10–120 segundos), proyecta el código y espera equipos. Cada jugador invita a la persona de al lado indicando su posición; el destinatario confirma su rol. Ambos pueden cambiar el nombre del equipo en el lobby. Al iniciar con jugadores sin pareja se pide confirmación y pasan a espectadores.
 
+Al crear una partida, el profesor puede elegir «Con bonus de tiempo» (por defecto) o «Sin bonus de tiempo». Cada acierto suma 1000 puntos y el bonus añade hasta 500 según el tiempo restante. Los fallos y las preguntas sin responder valen 0. El límite de tiempo y los desempates se mantienen en ambos modos.
+
 El profesor inicia cada pregunta manualmente. La pregunta cierra al agotarse el tiempo, al responder todos los equipos o mediante el control del profesor. Hasta ese momento se confirma recepción, pero no se revela corrección ni puntuación. Después se muestran explicación y estadísticas, se elige clasificación y se inicia la siguiente. Tras la última, el profesor muestra el podio.
 
 La clasificación individual está desactivada. El interruptor «Ranking por equipos tras cada pregunta» comienza apagado y se sincroniza entre profesor y alumnos. Su valor se conserva al recargar. Al activarlo, el ranking aparece junto a los resultados tras cada pregunta. Se puede avanzar con el ranking oculto; el podio final sigue disponible. Desempates: puntos, aciertos, menor tiempo correcto acumulado e ID estable.
@@ -135,6 +137,7 @@ erDiagram
         datetime(3) finishedAt "NULL"
         varchar(255) rankingView "NULL | DEFAULT hidden"
         tinyint(1) showPartnerOption "DEFAULT 1"
+        tinyint(1) speedBonusEnabled "DEFAULT 1"
     }
     Player {
         uint id PK "AUTO_INCREMENT"

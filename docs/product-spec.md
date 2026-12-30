@@ -198,7 +198,9 @@ No revelar la solución antes de que la pregunta quede cerrada según las reglas
 
 ## 17. Puntuación
 
-Fórmula inicial recomendada:
+Al crear la partida, el profesor puede desactivar el bonus de velocidad, activado por defecto. Sin bonus, cada acierto vale 1000 puntos independientemente del tiempo restante. El plazo para responder y los criterios de desempate se mantienen.
+
+Fórmula con bonus:
 - incorrecta/no respondida: 0;
 - correcta: 1000 puntos base;
 - bonus de velocidad: 0–500 según proporción de tiempo restante.

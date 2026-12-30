@@ -442,6 +442,7 @@ app.post(
         categories: selectionSchema,
         questionDurationSeconds: z.number().int().min(10).max(120),
         showPartnerOption: z.boolean().default(true),
+        speedBonusEnabled: z.boolean().default(true),
       })
       .strict()
       .parse(req.body);
@@ -453,6 +454,7 @@ app.post(
           data.categories,
           data.questionDurationSeconds,
           data.showPartnerOption,
+          data.speedBonusEnabled,
         ),
       );
   }),

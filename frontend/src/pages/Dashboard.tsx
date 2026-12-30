@@ -81,6 +81,7 @@ export default function Dashboard() {
             const game = await api<Game>("/games", {
               categories: selection,
               questionDurationSeconds: Number(f.get("duration")),
+              speedBonusEnabled: f.get("speedBonusEnabled") === "true",
               showPartnerOption: f.get("showPartnerOption") === "true",
             });
             navigate("/teacher/games/" + game.id);
@@ -151,6 +152,18 @@ export default function Dashboard() {
           </select>
           <small>
             {tr("Si eliges «No», tendrán que compartir sus opciones hablando.")}
+          </small>
+        </label>
+        <label className="scoring-setting">
+          {tr("Puntuación por acierto")}
+          <select name="speedBonusEnabled" defaultValue="true" disabled={busy}>
+            <option value="true">{tr("Con bonus de tiempo")}</option>
+            <option value="false">{tr("Sin bonus de tiempo")}</option>
+          </select>
+          <small>
+            {tr(
+              "Cada acierto suma 1000 puntos. El bonus añade hasta 500 puntos por rapidez.",
+            )}
           </small>
         </label>
         <button disabled={busy || !valid}>{tr("Crear partida")}</button>
