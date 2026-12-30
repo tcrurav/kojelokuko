@@ -639,6 +639,21 @@ small {
     margin-top: 30px;
     padding: 0 18px;
   }
+  .role-guide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+  }
+  .role-side {
+    display: grid;
+    justify-items: center;
+  }
+  .role-side > [aria-hidden] {
+    font-size: 3rem;
+  }
+  .role-separator {
+    display: none;
+  }
   .choices,
   .config,
   .podium {
