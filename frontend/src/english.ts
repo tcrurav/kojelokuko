@@ -390,8 +390,8 @@ export const english = {
   "El valor máximo es {0}.": "The maximum value is {0}.",
   "Introduce un número entero.": "Enter a whole number.",
   "Revisa el formato de este campo.": "Check the format of this field.",
-  "⚪ BLANCO / IZQUIERDA   +   ⚫ NEGRO / DERECHA":
-    "⚪ WHITE / LEFT   +   ⚫ BLACK / RIGHT",
+  IZQUIERDA: "LEFT",
+  DERECHA: "RIGHT",
   activado: "on",
   desactivado: "off",
   Idioma: "Language",
