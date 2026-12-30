@@ -110,7 +110,7 @@ export default function Administration() {
             Activa las cuentas para permitir el acceso a la plataforma. Los
             nuevos registros esperan tu aprobación.
           </p>
-          <Link to="/teacher">Ir al espacio del profesor →</Link>
+          <Link to="/teacher">Ir al espacio del profesor</Link>
           <form
             className="card"
             onSubmit={(event) => {
