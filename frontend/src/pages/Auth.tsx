@@ -83,7 +83,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
         </form>
       )}
       <Link to={register ? "/teacher/login" : "/teacher/register"}>
-        {register ? "Ya tengo cuenta" : "Crear una cuenta de profesor"} →
+        {register ? "Ya tengo cuenta" : "Crear una cuenta de profesor"}
       </Link>
     </main>
   );

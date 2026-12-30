@@ -12,7 +12,7 @@ export function QuestionOptions({ leftOption, rightOption }: {
       )}
       {rightOption !== null && (
         <article className="option black">
-          <span>⚫ NEGRO / DERECHA →</span>
+          <span>⚫ NEGRO / DERECHA</span>
           <h2>{rightOption}</h2>
         </article>
       )}
