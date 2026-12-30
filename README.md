@@ -254,3 +254,7 @@ En desarrollo, `SITE_ADDRESS=http://localhost` mantiene HTTP sin solicitar un ce
 Este comportamiento de reenvío HTTP/HTTPS está documentado en la [guía del bastión de Isard](https://isard.gitlab.io/isardvdi-docs/user/bastion/). Si otra instalación termina TLS en un proxy anterior, puede mantener `SITE_ADDRESS=http://localhost` y reenviar HTTP al puerto 80.
 
 No escalar backend horizontalmente sin adapter compartido y afinidad compatible con polling. Los logs no incluyen tokens, contraseñas ni respuestas.
+
+## Idioma de la interfaz
+
+La aplicación usa el primer idioma compatible de las preferencias del navegador (español o inglés). Si no hay coincidencias, usa español. El selector de la cabecera guarda la elección en este navegador para las siguientes visitas. Cada participante puede cambiar de idioma durante la partida. Los nombres, las categorías y el contenido de las preguntas se muestran en su idioma original.

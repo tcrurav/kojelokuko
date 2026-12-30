@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 export interface QuestionInput {
   statement: string;
   image?: string | null;
@@ -39,11 +40,11 @@ export function categoryLabel(c: Category) {
     c.name +
     " · " +
     (c.system
-      ? "Documentación"
+      ? tr("Documentación")
       : c.owned
         ? c.isPublic
-          ? "Tuya, pública"
-          : "Privada"
-        : "Compartida #" + c.id)
+          ? tr("Tuya, pública")
+          : tr("Privada")
+        : tr("Compartida #") + c.id)
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -25,8 +26,8 @@ export default function Join() {
   const [busy, setBusy] = useState(false);
   return (
     <main className="narrow">
-      <span className="eyebrow">el reto te espera</span>
-      <h1>{valid ? "¿Quién juega?" : "Entra en la partida"}</h1>
+      <span className="eyebrow">{tr("EL RETO TE ESPERA")}</span>
+      <h1>{valid ? tr("¿Quién juega?") : tr("Entra en la partida")}</h1>
       <form
         className="card"
         onSubmit={async (e) => {
@@ -56,7 +57,7 @@ export default function Join() {
       >
         {!valid ? (
           <label>
-            Código de 6 caracteres
+            {tr("Código de 6 caracteres")}
             <input
               className="code-input"
               value={code}
@@ -70,10 +71,10 @@ export default function Join() {
         ) : (
           <>
             <p>
-              Partida <strong>{code}</strong>
+              {tr("Partida")} <strong>{code}</strong>
             </p>
             <label>
-              Tu nombre
+              {tr("Tu nombre")}
               <input
                 name="name"
                 required
@@ -82,7 +83,7 @@ export default function Join() {
               />
             </label>
             <fieldset>
-              <legend>Elige tu avatar</legend>
+              <legend>{tr("Elige tu avatar")}</legend>
               <div className="avatars">
                 {avatars.map((a) => (
                   <button
@@ -102,7 +103,11 @@ export default function Join() {
         )}
         <ErrorBox message={error} />
         <button disabled={busy}>
-          {busy ? "Conectando…" : valid ? "¡Dentro!" : "Comprobar código"}
+          {busy
+            ? tr("Conectando…")
+            : valid
+              ? tr("¡Dentro!")
+              : tr("Comprobar código")}
         </button>
       </form>
     </main>

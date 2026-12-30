@@ -1,3 +1,4 @@
+import { tr, chooseLanguage, setLanguage, type Language } from "./i18n";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
@@ -9,14 +10,47 @@ import Play from "./pages/Play";
 import Questions from "./pages/Questions";
 import Administration from "./pages/Administration";
 import "./style.css";
+import { localizeValidation } from "./validation";
+
+document.addEventListener("invalid", localizeValidation, true);
+document.addEventListener("input", localizeValidation, true);
+document.addEventListener("change", localizeValidation, true);
+
+const initialLanguage = chooseLanguage(
+  localStorage.getItem("language"),
+  navigator.languages.length ? navigator.languages : [navigator.language],
+);
+setLanguage(initialLanguage);
+
 function App() {
+  const [language, updateLanguage] = React.useState<Language>(initialLanguage);
+  function changeLanguage(next: Language) {
+    setLanguage(next);
+    localStorage.setItem("language", next);
+    updateLanguage(next);
+  }
   return (
     <>
       <header>
         <Link className="brand" to="/">
           ◐ KOJE LO KUKO
         </Link>
-        <span>El conocimiento se comparte.</span>
+        <span>{tr("El conocimiento se comparte.")}</span>
+        <select
+          className="language"
+          aria-label={tr("Idioma")}
+          value={language}
+          onChange={(event) =>
+            changeLanguage(event.target.value === "en" ? "en" : "es")
+          }
+        >
+          <option value="es" lang="es">
+            Español
+          </option>
+          <option value="en" lang="en">
+            English
+          </option>
+        </select>
       </header>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -33,7 +67,7 @@ function App() {
         <Route path="/play/:code" element={<Play />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-      <footer>Piensa en voz alta. Juega en equipo.</footer>
+      <footer>{tr("Piensa en voz alta. Juega en equipo.")}</footer>
     </>
   );
 }
