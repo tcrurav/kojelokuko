@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -43,15 +44,20 @@ export function StatementImage({ imageId, alt, source }: Props) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [imageId, path, code]);
-  if (failed) return <p role="status">No se pudo cargar la imagen. {alt}</p>;
+  if (failed)
+    return (
+      <p role="status">
+        {tr("No se pudo cargar la imagen.")} {alt}
+      </p>
+    );
   return url ? (
     <img
       className="statement-image"
       src={url}
-      alt={alt || "Imagen del enunciado"}
+      alt={alt || tr("Imagen del enunciado")}
       onError={() => setFailed(true)}
     />
   ) : (
-    <p className="muted">Cargando imagen…</p>
+    <p className="muted">{tr("Cargando imagen…")}</p>
   );
 }

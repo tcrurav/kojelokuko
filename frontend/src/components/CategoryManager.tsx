@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { categoryLabel, type Category } from "../question-types";
@@ -16,7 +17,7 @@ export default function CategoryManager({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ render: () => string } | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,7 +33,10 @@ export default function CategoryManager({
     try {
       await api("/categories/" + id, { name, total, isPublic }, "DELETE");
       setDeleting(null);
-      setNotice("Se ha eliminado «" + name + "» con todas sus preguntas.");
+      setNotice({
+        render: () =>
+          tr("Se ha eliminado «") + name + tr("» con todas sus preguntas."),
+      });
       onChange(id);
     } catch (e) {
       setDeleteError((e as Error).message);
@@ -45,27 +49,28 @@ export default function CategoryManager({
     if (busy) return;
     setBusy(true);
     setError("");
-    setNotice("");
+    setNotice(null);
     try {
       if (category && newName !== undefined) {
         await api("/categories/" + category.id, { name: newName }, "PUT");
         setEditing(null);
-        setNotice("Nombre de categoría actualizado.");
+        setNotice({ render: () => tr("Nombre de categoría actualizado.") });
       } else if (category) {
         await api(
           "/categories/" + category.id,
           { isPublic: !category.isPublic },
           "PUT",
         );
-        setNotice(
-          category.isPublic
-            ? "La categoría vuelve a ser privada."
-            : "Categoría publicada.",
-        );
+        setNotice({
+          render: () =>
+            category.isPublic
+              ? tr("La categoría vuelve a ser privada.")
+              : tr("Categoría publicada."),
+        });
       } else {
         await api("/categories", { name });
         setName("");
-        setNotice("Categoría privada creada.");
+        setNotice({ render: () => tr("Categoría privada creada.") });
       }
       onChange();
     } catch (e) {
@@ -76,7 +81,7 @@ export default function CategoryManager({
   }
   return (
     <section className="card category-manager">
-      <h2>Mis categorías</h2>
+      <h2>{tr("Mis categorías")}</h2>
       <form
         className="category-form"
         onSubmit={(e) => {
@@ -85,21 +90,21 @@ export default function CategoryManager({
         }}
       >
         <label>
-          Nueva categoría privada
+          {tr("Nueva categoría privada")}
           <input
             required
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej.: Bases de datos"
+            placeholder={tr("Ej.: Bases de datos")}
           />
         </label>
-        <button disabled={busy || !name.trim()}>Crear categoría</button>
+        <button disabled={busy || !name.trim()}>{tr("Crear categoría")}</button>
       </form>
       <p className="muted">
-        Al publicar una categoría, otros profesores podrán ver todas sus
-        preguntas y usar las activas. Solo tú puedes editarlas. Volver a hacerla
-        privada no cambia las partidas ya creadas.
+        {tr(
+          "Al publicar una categoría, otros profesores podrán ver todas sus preguntas y usar las activas. Solo tú puedes editarlas. Volver a hacerla privada no cambia las partidas ya creadas.",
+        )}
       </p>
       {categories
         .filter((c) => c.owned)
@@ -115,7 +120,7 @@ export default function CategoryManager({
               }}
             >
               <label>
-                Nuevo nombre de la categoría
+                {tr("Nuevo nombre de la categoría")}
                 <input
                   autoFocus
                   required
@@ -132,7 +137,7 @@ export default function CategoryManager({
                   busy || !editing.name.trim() || editing.name.trim() === c.name
                 }
               >
-                Guardar nombre
+                {tr("Guardar nombre")}
               </button>
               <button
                 type="button"
@@ -143,47 +148,49 @@ export default function CategoryManager({
                   setError("");
                 }}
               >
-                Cancelar
+                {tr("Cancelar")}
               </button>
             </form>
           ) : (
             <div key={c.id} className="category-row">
               <span>
                 {categoryLabel(c)}
-                <small>{c.count} activas</small>
+                <small>
+                  {c.count} {tr("activas")}
+                </small>
               </span>
               <button
                 type="button"
                 className="secondary"
                 disabled={busy || !!editing}
                 onClick={() => {
-                  setNotice("");
+                  setNotice(null);
                   setError("");
                   setEditing({ id: c.id, name: c.name });
                 }}
               >
-                Cambiar nombre
+                {tr("Cambiar nombre")}
               </button>
               <button
                 className="secondary"
                 disabled={busy}
                 onClick={() => void save(c)}
               >
-                {c.isPublic ? "Hacer privada" : "Publicar"}
+                {c.isPublic ? tr("Hacer privada") : tr("Publicar")}
               </button>
               <button
                 type="button"
                 className="danger"
                 disabled={busy || !!editing}
-                aria-label={"Eliminar categoría " + c.name}
+                aria-label={tr("Eliminar categoría ") + c.name}
                 onClick={() => {
                   setDeleteError("");
-                  setNotice("");
+                  setNotice(null);
                   setError("");
                   setDeleting(c);
                 }}
               >
-                Eliminar categoría
+                {tr("Eliminar categoría")}
               </button>
             </div>
           ),
@@ -198,24 +205,28 @@ export default function CategoryManager({
         }}
       >
         <h2 id="delete-category-title">
-          ¿Eliminar la categoría «{deleting?.name}»?
+          {tr("¿Eliminar la categoría «")}
+          {deleting?.name}»?
         </h2>
         {deleting && (
           <>
             <p>
-              Se eliminarán todas sus preguntas del banco. Total:{" "}
-              <strong>{deleting.total}</strong> ({deleting.count} activas y{" "}
-              {deleting.total - deleting.count} inactivas).
+              {tr("Se eliminarán todas sus preguntas del banco. Total:")}{" "}
+              <strong>{deleting.total}</strong> ({deleting.count}{" "}
+              {tr("activas y")} {deleting.total - deleting.count}{" "}
+              {tr("inactivas).")}
             </p>
             {deleting.isPublic && (
               <p>
-                Otros profesores dejarán de tener acceso a esta categoría
-                pública.
+                {tr(
+                  "Otros profesores dejarán de tener acceso a esta categoría pública.",
+                )}
               </p>
             )}
             <p>
-              Las partidas ya creadas conservarán sus preguntas e imágenes. Esta
-              acción no se puede deshacer.
+              {tr(
+                "Las partidas ya creadas conservarán sus preguntas e imágenes. Esta acción no se puede deshacer.",
+              )}
             </p>
             <ErrorBox message={deleteError} />
             <div className="question-actions">
@@ -226,7 +237,7 @@ export default function CategoryManager({
                 disabled={busy}
                 onClick={() => setDeleting(null)}
               >
-                Cancelar
+                {tr("Cancelar")}
               </button>
               <button
                 type="button"
@@ -234,14 +245,14 @@ export default function CategoryManager({
                 disabled={busy || !!deleteError}
                 onClick={() => void confirmDelete()}
               >
-                {busy ? "Eliminando…" : "Confirmar eliminación"}
+                {busy ? tr("Eliminando…") : tr("Confirmar eliminación")}
               </button>
             </div>
           </>
         )}
       </dialog>
       <ErrorBox message={error} />
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{notice?.render()}</p>}
     </section>
   );
 }

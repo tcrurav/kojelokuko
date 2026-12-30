@@ -1,3 +1,4 @@
+import { tr, translateMessage } from "../i18n";
 import { StatementImage } from "../components/StatementImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -122,9 +123,11 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
   if (!state)
     return (
       <main className="narrow">
-        <h1>Conectando al aula…</h1>
+        <h1>{tr("Conectando al aula…")}</h1>
         <ErrorBox message={error} />
-        <Link to={teacher ? "/teacher/login" : "/join"}>Volver a entrar</Link>
+        <Link to={teacher ? "/teacher/login" : "/join"}>
+          {tr("Volver a entrar")}
+        </Link>
       </main>
     );
   const { game, question } = state;
@@ -132,8 +135,8 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
   const playerLabel = (id: number) => {
     const p = person(id);
     return p
-      ? `${p.avatar} ${p.name}${p.connected ? "" : " · desconectado"}`
-      : "Jugador";
+      ? `${p.avatar} ${p.name}${p.connected ? "" : tr(" · desconectado")}`
+      : tr("Jugador");
   };
   const free = state.players.filter(
     (p) =>
@@ -158,10 +161,10 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
     <main className={teacher ? "projection" : ""}>
       <div className="heading">
         <Link to={teacher ? "/teacher" : "/"}>
-          ← {teacher ? "Mis partidas" : "Inicio"}
+          ← {teacher ? tr("Mis partidas") : tr("Inicio")}
         </Link>
         <span className="badge" role="status">
-          {connected ? "● En línea" : "○ Reconectando…"}
+          {connected ? tr("● En línea") : tr("○ Reconectando…")}
           {teacher && ` · ${transport}`}
         </span>
       </div>
@@ -169,11 +172,14 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
       {lobby ? (
         <>
           <div className="lobby-title">
-            <span className="eyebrow">ENTRA EN /JOIN CON EL CÓDIGO</span>
+            <span className="eyebrow">
+              {tr("ENTRA EN /JOIN CON EL CÓDIGO")}
+            </span>
             <h1 className="game-code">{game.code}</h1>
             <p>
-              {state.players.filter((p) => p.connected).length} conectados ·{" "}
-              {state.teams.length} equipos preparados · {free.length} sin pareja
+              {state.players.filter((p) => p.connected).length}{" "}
+              {tr("conectados ·")} {state.teams.length}{" "}
+              {tr("equipos preparados ·")} {free.length} {tr("sin pareja")}
             </p>
           </div>
           {teacher ? (
@@ -184,13 +190,13 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   free.length ? setConfirm(true) : send("game:start")
                 }
               >
-                Iniciar competición
+                {tr("Iniciar competición")}
               </button>
               {confirm && (
                 <div className="card" role="alert">
                   <p>
-                    {free.length} jugadores sin pareja quedarán como
-                    espectadores.
+                    {free.length}{" "}
+                    {tr("jugadores sin pareja quedarán como espectadores.")}
                   </p>
                   <button
                     onClick={() => {
@@ -198,13 +204,13 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                       setConfirm(false);
                     }}
                   >
-                    Confirmar inicio
+                    {tr("Confirmar inicio")}
                   </button>
                   <button
                     className="secondary"
                     onClick={() => setConfirm(false)}
                   >
-                    Seguir esperando
+                    {tr("Seguir esperando")}
                   </button>
                 </div>
               )}
@@ -219,15 +225,17 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                 });
               }}
             >
-              <h2>¡Equipo preparado! {team.name}</h2>
+              <h2>
+                {tr("¡Equipo preparado!")} {team.name}
+              </h2>
               <p>
-                Eres{" "}
+                {tr("Eres")}{" "}
                 {side === "LEFT"
-                  ? "⚪ BLANCO / IZQUIERDA"
-                  : "⚫ NEGRO / DERECHA"}
+                  ? tr("⚪ BLANCO / IZQUIERDA")
+                  : tr("⚫ NEGRO / DERECHA")}
               </p>
               <label>
-                Nombre del equipo
+                {tr("Nombre del equipo")}
                 <input
                   key={team.name}
                   name="name"
@@ -236,26 +244,27 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   required
                 />
               </label>
-              <button disabled={pending}>Guardar nombre</button>
+              <button disabled={pending}>{tr("Guardar nombre")}</button>
             </form>
           ) : (
             <div className="card">
-              <h2>Busca a la persona sentada a tu lado</h2>
+              <h2>{tr("Busca a la persona sentada a tu lado")}</h2>
               <p>
-                Elegid vuestra posición física. Los roles se mantendrán toda la
-                partida.
+                {tr(
+                  "Elegid vuestra posición física. Los roles se mantendrán toda la partida.",
+                )}
               </p>
               {state.requests.map((r) => (
                 <div className="request" key={r.id}>
                   {r.targetPlayerId === state.me.id ? (
                     <>
                       <p>
-                        {playerLabel(r.requesterPlayerId)} quiere formar equipo.
-                        Tú serás{" "}
+                        {playerLabel(r.requesterPlayerId)}{" "}
+                        {tr("quiere formar equipo. Tú serás")}{" "}
                         <strong>
                           {r.targetRelativePosition === "LEFT"
-                            ? "⚪ BLANCO / IZQUIERDA"
-                            : "⚫ NEGRO / DERECHA"}
+                            ? tr("⚪ BLANCO / IZQUIERDA")
+                            : tr("⚫ NEGRO / DERECHA")}
                         </strong>
                         .
                       </p>
@@ -268,7 +277,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                           })
                         }
                       >
-                        Aceptar pareja
+                        {tr("Aceptar pareja")}
                       </button>
                       <button
                         className="secondary"
@@ -280,17 +289,19 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                           })
                         }
                       >
-                        Rechazar
+                        {tr("Rechazar")}
                       </button>
                     </>
                   ) : (
                     <>
-                      <p>Esperando a {playerLabel(r.targetPlayerId)}…</p>
+                      <p>
+                        {tr("Esperando a")} {playerLabel(r.targetPlayerId)}…
+                      </p>
                       <button
                         className="secondary"
                         onClick={() => send("team:cancel")}
                       >
-                        Cancelar solicitud
+                        {tr("Cancelar solicitud")}
                       </button>
                     </>
                   )}
@@ -313,7 +324,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                             })
                           }
                         >
-                          ← Está a mi izquierda
+                          {tr("← Está a mi izquierda")}
                         </button>
                         <button
                           disabled={pending}
@@ -325,27 +336,31 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                             })
                           }
                         >
-                          Está a mi derecha
+                          {tr("Está a mi derecha")}
                         </button>
                       </div>
                     </div>
                   ))}
             </div>
           )}
-          <h2>Equipos en el aula</h2>
+          <h2>{tr("Equipos en el aula")}</h2>
           <div className="grid">
             {state.teams.map((t) => (
               <article className="card" key={t.id}>
                 <h3>{t.name}</h3>
-                <p>⚪ Izquierda: {playerLabel(t.leftPlayerId)}</p>
-                <p>⚫ Derecha: {playerLabel(t.rightPlayerId)}</p>
-                <span className="badge">Equipo preparado</span>
+                <p>
+                  {tr("⚪ Izquierda:")} {playerLabel(t.leftPlayerId)}
+                </p>
+                <p>
+                  {tr("⚫ Derecha:")} {playerLabel(t.rightPlayerId)}
+                </p>
+                <span className="badge">{tr("Equipo preparado")}</span>
               </article>
             ))}
           </div>
           {free.length > 0 && (
             <>
-              <h2>Buscando pareja</h2>
+              <h2>{tr("Buscando pareja")}</h2>
               <div className="grid">
                 {free.map((p) => (
                   <div className="card" key={p.id}>
@@ -356,8 +371,8 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                           r.requesterPlayerId === p.id ||
                           r.targetPlayerId === p.id,
                       )
-                        ? "Formando equipo"
-                        : "Buscando pareja"}
+                        ? tr("Formando equipo")
+                        : tr("Buscando pareja")}
                     </p>
                   </div>
                 ))}
@@ -370,11 +385,11 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
           {game.status === "READY" && (
             <div className="lobby-title">
               <h1>
-                Dos mentes.
+                {tr("Dos mentes.")}
                 <br />
-                ¡Un gran equipo!
+                {tr("¡Un gran equipo!")}
               </h1>
-              <p>El profesor iniciará la primera pregunta.</p>
+              <p>{tr("El profesor iniciará la primera pregunta.")}</p>
             </div>
           )}
           {!teacher && (
@@ -384,18 +399,18 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   <strong>
                     {team.name} ·{" "}
                     {side === "LEFT"
-                      ? "← ⚪ BLANCO / IZQUIERDA"
-                      : "⚫ NEGRO / DERECHA"}
+                      ? tr("← ⚪ BLANCO / IZQUIERDA")
+                      : tr("⚫ NEGRO / DERECHA")}
                   </strong>
                   <p>
-                    Tu pareja:{" "}
+                    {tr("Tu pareja:")}{" "}
                     {playerLabel(
                       side === "LEFT" ? team.rightPlayerId : team.leftPlayerId,
                     )}
                   </p>
                 </>
               ) : (
-                <strong>Estás de espectador. ¡Sigue el debate!</strong>
+                <strong>{tr("Estás de espectador. ¡Sigue el debate!")}</strong>
               )}
             </div>
           )}
@@ -403,8 +418,8 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
             <section>
               <div className="heading">
                 <span className="eyebrow">
-                  PREGUNTA {game.currentQuestionIndex} / {game.questionCount} ·{" "}
-                  {question.category}
+                  {tr("PREGUNTA")} {game.currentQuestionIndex} /{" "}
+                  {game.questionCount} · {question.category}
                 </span>
                 {active && (
                   <span className="timer" role="timer">
@@ -416,13 +431,16 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
               {question.imageId && (
                 <StatementImage
                   key={question.id}
-                  source={{ gameId: game.id, playerCode: teacher ? undefined : params.code }}
+                  source={{
+                    gameId: game.id,
+                    playerCode: teacher ? undefined : params.code,
+                  }}
                   imageId={question.imageId}
                   alt={question.imageAlt}
                 />
               )}
               {teacher && active && !game.showPartnerOption && (
-                <p className="muted">Cada jugador ve solo su opción.</p>
+                <p className="muted">{tr("Cada jugador ve solo su opción.")}</p>
               )}
               {teacher && active && (
                 <button
@@ -432,35 +450,43 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   onClick={() => setHideTeacherOptions((hidden) => !hidden)}
                 >
                   {hideTeacherOptions
-                    ? "Mostrar respuestas en mi pantalla"
-                    : "Ocultar respuestas en mi pantalla"}
+                    ? tr("Mostrar respuestas en mi pantalla")
+                    : tr("Ocultar respuestas en mi pantalla")}
                 </button>
               )}
               {teacher && active && hideTeacherOptions ? (
-                <p role="status">Respuestas ocultas en esta pantalla. Hablad con vuestra pareja para decidir.</p>
+                <p role="status">
+                  {tr(
+                    "Respuestas ocultas en esta pantalla. Hablad con vuestra pareja para decidir.",
+                  )}
+                </p>
               ) : (
-                <QuestionOptions leftOption={question.leftOption} rightOption={question.rightOption} />
+                <QuestionOptions
+                  leftOption={question.leftOption}
+                  rightOption={question.rightOption}
+                />
               )}
               <p className="muted">
-                {state.answeredCount} / {state.teams.length} equipos han
-                respondido
+                {state.answeredCount} / {state.teams.length}{" "}
+                {tr("equipos han respondido")}
               </p>
               {active && !teacher && team && (
                 <>
                   {state.answer ? (
                     <div className="card" role="status">
-                      Respuesta registrada · Respondió{" "}
+                      {tr("Respuesta registrada · Respondió")}{" "}
                       {playerLabel(state.answer.answeredByPlayerId)} ·{" "}
                       {state.answer.selectedOption === "LEFT"
-                        ? "BLANCO"
-                        : "NEGRO"}
+                        ? tr("BLANCO")
+                        : tr("NEGRO")}
                       . La solución se mostrará al cerrar la pregunta.
                     </div>
                   ) : (
                     <>
                       <p>
-                        Habla con tu pareja. Pulsa ENTER cuando estéis de
-                        acuerdo.
+                        {tr(
+                          "Habla con tu pareja. Pulsa ENTER cuando estéis de acuerdo.",
+                        )}
                       </p>
                       <button
                         className="answer-button"
@@ -468,8 +494,11 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                         onClick={() => latest.current()}
                       >
                         {pending
-                          ? "Enviando…"
-                          : `↵ RESPONDER COMO ${side === "LEFT" ? "BLANCO" : "NEGRO"}`}
+                          ? tr("Enviando…")
+                          : tr(
+                              "↵ RESPONDER COMO {0}",
+                              side === "LEFT" ? tr("BLANCO") : tr("NEGRO"),
+                            )}
                       </button>
                     </>
                   )}
@@ -481,29 +510,31 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                     {!teacher && team
                       ? state.answer
                         ? state.answer.isCorrect
-                          ? "✅ ¡Correcto!"
-                          : "❌ No era esa."
-                        : "⌛ ¡Tiempo agotado!"
-                      : "La solución"}
+                          ? tr("✅ ¡Correcto!")
+                          : tr("❌ No era esa.")
+                        : tr("⌛ ¡Tiempo agotado!")
+                      : tr("La solución")}
                   </h2>
                   <h3>
                     {question.correctOption === "LEFT"
-                      ? "⚪ BLANCO / IZQUIERDA"
-                      : "⚫ NEGRO / DERECHA"}
+                      ? tr("⚪ BLANCO / IZQUIERDA")
+                      : tr("⚫ NEGRO / DERECHA")}
                   </h3>
                   <p>{question.explanation}</p>
                   {state.answer && (
                     <p>
-                      Respondió {playerLabel(state.answer.answeredByPlayerId)} ·
-                      +{state.answer.scoreAwarded} puntos
+                      {tr("Respondió")}{" "}
+                      {playerLabel(state.answer.answeredByPlayerId)} · +
+                      {state.answer.scoreAwarded} {tr("puntos")}
                     </p>
                   )}
                   {teacher && state.results && (
                     <p>
-                      {state.results.correct} aciertos ·{" "}
-                      {state.results.attempts - state.results.correct} errores ·{" "}
-                      {state.teams.length - state.results.attempts} sin
-                      respuesta
+                      {state.results.correct} {tr("aciertos ·")}{" "}
+                      {state.results.attempts - state.results.correct}{" "}
+                      {tr("errores ·")}{" "}
+                      {state.teams.length - state.results.attempts}{" "}
+                      {tr("sin respuesta")}
                     </p>
                   )}
                 </div>
@@ -514,13 +545,13 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
             <section>
               <span className="eyebrow">
                 {game.status === "FINISHED"
-                  ? "¡RETO COMPLETADO!"
-                  : "ASÍ VA LA COMPETICIÓN"}
+                  ? tr("¡RETO COMPLETADO!")
+                  : tr("ASÍ VA LA COMPETICIÓN")}
               </span>
               <h1>
                 {game.status === "FINISHED"
-                  ? "¡Un aplauso para el aula!"
-                  : "Cada idea cuenta."}
+                  ? tr("¡Un aplauso para el aula!")
+                  : tr("Cada idea cuenta.")}
               </h1>
               {game.status === "FINISHED" && (
                 <div className="podium">
@@ -528,12 +559,14 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                     <div className="card" key={r.id}>
                       <span>{["🥇", "🥈", "🥉"][i]}</span>
                       <h2>{r.name}</h2>
-                      <strong>{r.points} puntos</strong>
+                      <strong>
+                        {r.points} {tr("puntos")}
+                      </strong>
                     </div>
                   ))}
                 </div>
               )}
-              <h2>Clasificación por equipos</h2>
+              <h2>{tr("Clasificación por equipos")}</h2>
               <div className="rankings">
                 {state.teamRanking.map((r, i) => (
                   <article className="rank" key={r.id}>
@@ -551,13 +584,14 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                         {r.name}
                       </h3>
                       <p>
-                        {r.team} {r.correct} aciertos · {r.attempts} respuestas
+                        {r.team} {r.correct} {tr("aciertos ·")} {r.attempts}{" "}
+                        {tr("respuestas")}
                       </p>
-                      <small>{r.comment}</small>
+                      <small>{translateMessage(r.comment)}</small>
                     </div>
                     <strong>
                       {r.points}
-                      <small> puntos</small>
+                      <small> {tr("puntos")}</small>
                     </strong>
                   </article>
                 ))}
@@ -575,8 +609,8 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                     onClick={() => send("question:start")}
                   >
                     {game.currentQuestionIndex
-                      ? "Siguiente pregunta"
-                      : "Empezar primera pregunta"}
+                      ? tr("Siguiente pregunta")
+                      : tr("Empezar primera pregunta")}
                   </button>
                 )}
               {active && (
@@ -585,7 +619,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   disabled={pending || !connected}
                   onClick={() => send("question:finish")}
                 >
-                  Cerrar pregunta
+                  {tr("Cerrar pregunta")}
                 </button>
               )}
               {game.status !== "FINISHED" && (
@@ -600,8 +634,10 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                     })
                   }
                 >
-                  Ranking por equipos tras cada pregunta:{" "}
-                  {game.rankingView === "teams" ? "activado" : "desactivado"}
+                  {tr("Ranking por equipos tras cada pregunta:")}{" "}
+                  {game.rankingView === "teams"
+                    ? tr("activado")
+                    : tr("desactivado")}
                 </button>
               )}
               {["QUESTION_FINISHED", "SHOWING_RANKING"].includes(game.status) &&
@@ -610,13 +646,15 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                     disabled={pending || !connected}
                     onClick={() => send("game:finish")}
                   >
-                    Mostrar podio final ★
+                    {tr("Mostrar podio final ★")}
                   </button>
                 )}
             </div>
           )}
           {game.status === "FINISHED" && (
-            <Link to={teacher ? "/teacher" : "/"}>Volver al inicio</Link>
+            <Link to={teacher ? "/teacher" : "/"}>
+              {tr("Volver al inicio")}
+            </Link>
           )}
         </>
       )}

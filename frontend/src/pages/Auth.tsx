@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -9,15 +10,17 @@ export default function Auth({ register = false }: { register?: boolean }) {
   const [registered, setRegistered] = useState(false);
   return (
     <main className="narrow">
-      <span className="eyebrow">ESPACIO DEL PROFESOR</span>
-      <h1>{register ? "Crea tu cuenta" : "Vuelve al aula"}</h1>
+      <span className="eyebrow">{tr("ESPACIO DEL PROFESOR")}</span>
+      <h1>{register ? tr("Crea tu cuenta") : tr("Vuelve al aula")}</h1>
       {registered ? (
         <div className="card" role="status">
-          <h2>Cuenta creada</h2>
+          <h2>{tr("Cuenta creada")}</h2>
           <p>
-            El administrador debe activar tu cuenta antes de que puedas entrar.
+            {tr(
+              "El administrador debe activar tu cuenta antes de que puedas entrar.",
+            )}
           </p>
-          <Link to="/teacher/login">Volver al acceso</Link>
+          <Link to="/teacher/login">{tr("Volver al acceso")}</Link>
         </div>
       ) : (
         <form
@@ -50,7 +53,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
         >
           {register && (
             <label>
-              Nombre
+              {tr("Nombre")}
               <input name="name" required maxLength={60} autoComplete="name" />
             </label>
           )}
@@ -65,7 +68,7 @@ export default function Auth({ register = false }: { register?: boolean }) {
             />
           </label>
           <label>
-            Contraseña
+            {tr("Contraseña")}
             <input
               name="password"
               type="password"
@@ -75,15 +78,19 @@ export default function Auth({ register = false }: { register?: boolean }) {
               autoComplete={register ? "new-password" : "current-password"}
             />
           </label>
-          <small>Al menos 10 caracteres.</small>
+          <small>{tr("Al menos 10 caracteres.")}</small>
           <ErrorBox message={error} />
           <button disabled={busy}>
-            {busy ? "Un momento…" : register ? "Crear cuenta" : "Entrar"}
+            {busy
+              ? tr("Un momento…")
+              : register
+                ? tr("Crear cuenta")
+                : tr("Entrar")}
           </button>
         </form>
       )}
       <Link to={register ? "/teacher/login" : "/teacher/register"}>
-        {register ? "Ya tengo cuenta" : "Crear una cuenta de profesor"}
+        {register ? tr("Ya tengo cuenta") : tr("Crear una cuenta de profesor")}
       </Link>
     </main>
   );
