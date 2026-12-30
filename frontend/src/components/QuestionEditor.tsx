@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useState } from "react";
 import { StatementImage } from "./StatementImage";
 import { api, messages } from "../api";
@@ -67,11 +68,12 @@ export default function QuestionEditor({
   return (
     <section className="card question-editor" aria-labelledby="editor-title">
       <h2 id="editor-title">
-        {question ? "Editar pregunta" : "Nueva pregunta"}
+        {question ? tr("Editar pregunta") : tr("Nueva pregunta")}
       </h2>
       <p className="muted">
-        Dos opciones para debatir y una única respuesta correcta. Los cambios se
-        aplican a las nuevas partidas.
+        {tr(
+          "Dos opciones para debatir y una única respuesta correcta. Los cambios se aplican a las nuevas partidas.",
+        )}
       </p>
       <form
         onSubmit={async (e) => {
@@ -114,7 +116,7 @@ export default function QuestionEditor({
       >
         <fieldset disabled={busy || reading} className="question-fields">
           <label>
-            Enunciado
+            {tr("Enunciado")}
             <textarea
               autoFocus
               required
@@ -128,8 +130,8 @@ export default function QuestionEditor({
           <div className="statement-upload">
             <label>
               {hasImage
-                ? "Sustituir imagen"
-                : "Imagen del enunciado (opcional)"}
+                ? tr("Sustituir imagen")
+                : tr("Imagen del enunciado (opcional)")}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -141,16 +143,16 @@ export default function QuestionEditor({
               />
             </label>
             <small className="muted">
-              PNG, JPEG o WebP · Hasta 5 MB y 25 megapíxeles.
+              {tr("PNG, JPEG o WebP · Hasta 5 MB y 25 megapíxeles.")}
             </small>
-            {reading && <p role="status">Leyendo imagen…</p>}
+            {reading && <p role="status">{tr("Leyendo imagen…")}</p>}
             {hasImage && (
               <>
                 {draft.image ? (
                   <img
                     className="statement-image"
                     src={draft.image}
-                    alt={draft.imageAlt || "Vista previa del enunciado"}
+                    alt={draft.imageAlt || tr("Vista previa del enunciado")}
                   />
                 ) : question?.imageId ? (
                   <StatementImage
@@ -160,12 +162,14 @@ export default function QuestionEditor({
                   />
                 ) : null}
                 <label>
-                  Texto alternativo
+                  {tr("Texto alternativo")}
                   <input
                     maxLength={240}
                     value={draft.imageAlt ?? ""}
                     onChange={(e) => field("imageAlt", e.target.value)}
-                    placeholder="Describe la imagen sin revelar la respuesta"
+                    placeholder={tr(
+                      "Describe la imagen sin revelar la respuesta",
+                    )}
                   />
                 </label>
                 <button
@@ -180,14 +184,14 @@ export default function QuestionEditor({
                     setError("");
                   }}
                 >
-                  Quitar imagen
+                  {tr("Quitar imagen")}
                 </button>
               </>
             )}
           </div>
           <div className="question-options">
             <label>
-              ⚪ Respuesta BLANCO / IZQUIERDA
+              {tr("⚪ Respuesta BLANCO / IZQUIERDA")}
               <textarea
                 required
                 maxLength={120}
@@ -197,7 +201,7 @@ export default function QuestionEditor({
               />
             </label>
             <label>
-              ⚫ Respuesta NEGRO / DERECHA
+              {tr("⚫ Respuesta NEGRO / DERECHA")}
               <textarea
                 required
                 maxLength={120}
@@ -208,19 +212,19 @@ export default function QuestionEditor({
             </label>
           </div>
           <label>
-            Respuesta correcta
+            {tr("Respuesta correcta")}
             <select
               value={draft.correctOption}
               onChange={(e) =>
                 field("correctOption", e.target.value as "LEFT" | "RIGHT")
               }
             >
-              <option value="LEFT">⚪ BLANCO / IZQUIERDA</option>
-              <option value="RIGHT">⚫ NEGRO / DERECHA</option>
+              <option value="LEFT">{tr("⚪ BLANCO / IZQUIERDA")}</option>
+              <option value="RIGHT">{tr("⚫ NEGRO / DERECHA")}</option>
             </select>
           </label>
           <label>
-            Explicación pedagógica
+            {tr("Explicación pedagógica")}
             <textarea
               required
               minLength={5}
@@ -231,16 +235,16 @@ export default function QuestionEditor({
             />
           </label>
           <label>
-            Categoría
+            {tr("Categoría")}
             <select
               required
               value={draft.categoryId || ""}
               onChange={(e) => field("categoryId", Number(e.target.value))}
             >
-              <option value="">Elige una categoría</option>
+              <option value="">{tr("Elige una categoría")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} · {c.isPublic ? "Pública" : "Privada"}
+                  {c.name} · {c.isPublic ? tr("Pública") : tr("Privada")}
                 </option>
               ))}
             </select>
@@ -250,10 +254,10 @@ export default function QuestionEditor({
         <div className="question-actions">
           <button disabled={busy || reading}>
             {busy
-              ? "Guardando…"
+              ? tr("Guardando…")
               : question
-                ? "Guardar cambios"
-                : "Crear pregunta"}
+                ? tr("Guardar cambios")
+                : tr("Crear pregunta")}
           </button>
           <button
             className="secondary"
@@ -261,7 +265,7 @@ export default function QuestionEditor({
             disabled={busy || reading}
             onClick={onCancel}
           >
-            Cancelar
+            {tr("Cancelar")}
           </button>
         </div>
       </form>

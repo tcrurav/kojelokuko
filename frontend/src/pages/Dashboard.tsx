@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -38,8 +39,8 @@ export default function Dashboard() {
     <main>
       <div className="heading">
         <div>
-          <span className="eyebrow">TU AULA, TU RITMO</span>
-          <h1>Prepara el próximo reto.</h1>
+          <span className="eyebrow">{tr("TU AULA, TU RITMO")}</span>
+          <h1>{tr("Prepara el próximo reto.")}</h1>
         </div>
         <button
           className="secondary"
@@ -48,21 +49,24 @@ export default function Dashboard() {
             navigate("/");
           }}
         >
-          Cerrar sesión
+          {tr("Cerrar sesión")}
         </button>
       </div>
       <div className="card bank-access">
-        {admin && <Link to="/admin">Administrar profesores</Link>}
+        {admin && <Link to="/admin">{tr("Administrar profesores")}</Link>}
         <div>
-          <h2>Preguntas y respuestas</h2>
+          <h2>{tr("Preguntas y respuestas")}</h2>
           <p>
             {available === null
-              ? "Consulta y prepara tu banco de preguntas."
-              : `${available} preguntas activas disponibles. Crea, revisa y edita los próximos retos.`}
+              ? tr("Consulta y prepara tu banco de preguntas.")
+              : tr(
+                  "{0} preguntas activas disponibles. Crea, revisa y edita los próximos retos.",
+                  available,
+                )}
           </p>
         </div>
         <Link className="button-link" to="/teacher/questions">
-          Gestionar preguntas
+          {tr("Gestionar preguntas")}
         </Link>
       </div>
       <form
@@ -88,18 +92,21 @@ export default function Dashboard() {
         }}
       >
         <fieldset className="config-help category-picker" disabled={busy}>
-          <legend>Preguntas por categoría</legend>
+          <legend>{tr("Preguntas por categoría")}</legend>
           <p className="muted">
-            Elige de 1 a 20 preguntas en total. Deja en cero las categorías que
-            no quieras incluir.
+            {tr(
+              "Elige de 1 a 20 preguntas en total. Deja en cero las categorías que no quieras incluir.",
+            )}
           </p>
           {categories === null
-            ? "Cargando categorías…"
+            ? tr("Cargando categorías…")
             : categories.map((c) => (
                 <label key={c.id} className="category-row">
                   <span>
                     {categoryLabel(c)}
-                    <small>{c.count} activas</small>
+                    <small>
+                      {c.count} {tr("activas")}
+                    </small>
                   </span>
                   <input
                     type="number"
@@ -116,18 +123,18 @@ export default function Dashboard() {
                 </label>
               ))}
           <strong aria-live="polite">
-            {total} de 20 preguntas{" "}
-            {total > 20 ? "· Reduce el total para continuar." : ""}
+            {total} {tr("de 20 preguntas")}{" "}
+            {total > 20 ? tr("· Reduce el total para continuar.") : ""}
           </strong>
           {available === 0 && (
             <p>
-              No hay preguntas activas.{" "}
-              <Link to="/teacher/questions">Gestionar preguntas</Link>
+              {tr("No hay preguntas activas.")}{" "}
+              <Link to="/teacher/questions">{tr("Gestionar preguntas")}</Link>
             </p>
           )}
         </fieldset>
         <label>
-          Segundos por pregunta
+          {tr("Segundos por pregunta")}
           <select name="duration" defaultValue="20">
             {[10, 15, 20, 30, 60, 120].map((n) => (
               <option key={n}>{n}</option>
@@ -135,34 +142,37 @@ export default function Dashboard() {
           </select>
         </label>
         <label>
-          ¿Los jugadores pueden ver la opción de su compañero?
+          {tr("¿Los jugadores pueden ver la opción de su compañero?")}
           <select name="showPartnerOption" defaultValue="true" disabled={busy}>
-            <option value="true">Sí, ven las dos opciones</option>
-            <option value="false">No, cada jugador ve solo su opción</option>
+            <option value="true">{tr("Sí, ven las dos opciones")}</option>
+            <option value="false">
+              {tr("No, cada jugador ve solo su opción")}
+            </option>
           </select>
           <small>
-            Si eliges «No», tendrán que compartir sus opciones hablando.
+            {tr("Si eliges «No», tendrán que compartir sus opciones hablando.")}
           </small>
         </label>
-        <button disabled={busy || !valid}>Crear partida</button>
+        <button disabled={busy || !valid}>{tr("Crear partida")}</button>
       </form>
       <ErrorBox message={error} />
-      <h2>Tus partidas</h2>
+      <h2>{tr("Tus partidas")}</h2>
       <div className="grid">
         {games.map((g) => (
           <Link className="card" key={g.id} to={"/teacher/games/" + g.id}>
             <h2 className="code-small">{g.code}</h2>
             <p>
-              {g.questionCount} preguntas · {g.questionDurationSeconds} segundos
+              {g.questionCount} {tr("preguntas ·")} {g.questionDurationSeconds}{" "}
+              {tr("segundos")}
             </p>
             <span className="badge">
-              {g.status === "FINISHED" ? "Finalizada" : "Abrir partida"}
+              {g.status === "FINISHED" ? tr("Finalizada") : tr("Abrir partida")}
             </span>
           </Link>
         ))}
       </div>
       {!games.length && (
-        <p className="muted">Tu primera partida empieza aquí.</p>
+        <p className="muted">{tr("Tu primera partida empieza aquí.")}</p>
       )}
     </main>
   );

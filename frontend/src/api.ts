@@ -47,15 +47,21 @@ export async function api<T>(
   body?: unknown,
   method: "GET" | "POST" | "PUT" | "DELETE" = body ? "POST" : "GET",
 ): Promise<T> {
-  const response = await fetch("/api" + path, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + (localStorage.getItem("teacherToken") || ""),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const result = await response.json();
+  let response: Response;
+  let result;
+  try {
+    response = await fetch("/api" + path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + (localStorage.getItem("teacherToken") || ""),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    result = await response.json();
+  } catch {
+    throw new Error("No se pudo conectar con el servidor.");
+  }
   if (!response.ok) throw new Error(errorText(result.error));
   return result as T;
 }

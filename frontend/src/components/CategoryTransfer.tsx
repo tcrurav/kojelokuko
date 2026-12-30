@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useRef, useState } from "react";
 import { api, messages } from "../api";
 import { categoryLabel, type Category } from "../question-types";
@@ -39,7 +40,7 @@ export default function CategoryTransfer({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ render: () => string } | null>(null);
   const owned = categories.filter((c) => c.owned);
   const existing = owned.find((c) => String(c.id) === target);
   const ready = !!existing || (target === "new" && !!name.trim());
@@ -47,7 +48,7 @@ export default function CategoryTransfer({
   async function download() {
     if (!source || busy) return;
     setError("");
-    setNotice("");
+    setNotice(null);
     setBusy(true);
     try {
       const data = await api<Archive>("/categories/" + source + "/export");
@@ -68,7 +69,7 @@ export default function CategoryTransfer({
     }
   }
   async function open(file: File) {
-    setNotice("");
+    setNotice(null);
     setError("");
     setBusy(true);
     try {
@@ -109,9 +110,14 @@ export default function CategoryTransfer({
       );
       dialog.current?.close();
       setArchive(null);
-      setNotice(
-        "Preguntas añadidas a «" + result.name + "»: " + result.added + ".",
-      );
+      setNotice({
+        render: () =>
+          tr("Preguntas añadidas a «") +
+          result.name +
+          "»: " +
+          result.added +
+          ".",
+      });
       onImported(result.id);
     } catch (e) {
       setError((e as Error).message);
@@ -121,20 +127,21 @@ export default function CategoryTransfer({
   }
   return (
     <section className="card category-manager">
-      <h2>Exportar e importar categorías</h2>
+      <h2>{tr("Exportar e importar categorías")}</h2>
       <p className="muted">
-        El archivo JSON incluye las preguntas activas e inactivas, las imágenes
-        y las soluciones. Guárdalo en un lugar privado.
+        {tr(
+          "El archivo JSON incluye las preguntas activas e inactivas, las imágenes y las soluciones. Guárdalo en un lugar privado.",
+        )}
       </p>
       <div className="category-form">
         <label>
-          Categoría para exportar
+          {tr("Categoría para exportar")}
           <select
             value={source}
             onChange={(e) => setSource(e.target.value)}
             disabled={busy}
           >
-            <option value="">Elige una categoría</option>
+            <option value="">{tr("Elige una categoría")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {categoryLabel(c)}
@@ -147,13 +154,13 @@ export default function CategoryTransfer({
           disabled={!source || busy}
           onClick={() => void download()}
         >
-          Exportar categoría
+          {tr("Exportar categoría")}
         </button>
         <input
           hidden
           type="file"
           ref={input}
-          aria-label="Archivo de categoría"
+          aria-label={tr("Archivo de categoría")}
           accept=".json,application/json"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -162,10 +169,10 @@ export default function CategoryTransfer({
           }}
         />
         <button disabled={busy} onClick={() => input.current?.click()}>
-          Importar categoría
+          {tr("Importar categoría")}
         </button>
       </div>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{notice?.render()}</p>}
       {!archive && <ErrorBox message={error} />}
       <dialog
         className="question-dialog"
@@ -187,13 +194,14 @@ export default function CategoryTransfer({
             }}
           >
             <h2 id="import-title">
-              ¿A qué categoría quieres añadir las preguntas?
+              {tr("¿A qué categoría quieres añadir las preguntas?")}
             </h2>
             <p>
-              Origen: {archive.name} · {archive.questions.length} preguntas
+              {tr("Origen:")} {archive.name} · {archive.questions.length}{" "}
+              {tr("preguntas")}
             </p>
             <label>
-              Categoría de destino
+              {tr("Categoría de destino")}
               <select
                 required
                 disabled={busy}
@@ -203,18 +211,18 @@ export default function CategoryTransfer({
                   setError("");
                 }}
               >
-                <option value="">Elige una de tus categorías</option>
+                <option value="">{tr("Elige una de tus categorías")}</option>
                 {owned.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {c.isPublic ? "Pública" : "Privada"}
+                    {c.name} · {c.isPublic ? tr("Pública") : tr("Privada")}
                   </option>
                 ))}
-                <option value="new">Crear una categoría privada</option>
+                <option value="new">{tr("Crear una categoría privada")}</option>
               </select>
             </label>
             {target === "new" && (
               <label>
-                Nombre de la nueva categoría
+                {tr("Nombre de la nueva categoría")}
                 <input
                   required
                   disabled={busy}
@@ -225,19 +233,21 @@ export default function CategoryTransfer({
               </label>
             )}
             <p>
-              Se conservarán las preguntas existentes. Si vuelves a importar el
-              mismo archivo, se añadirán copias.
+              {tr(
+                "Se conservarán las preguntas existentes. Si vuelves a importar el mismo archivo, se añadirán copias.",
+              )}
             </p>
             {existing?.isPublic && (
               <p role="alert">
-                Esta categoría es pública. Otros profesores podrán ver las
-                preguntas importadas.
+                {tr(
+                  "Esta categoría es pública. Otros profesores podrán ver las preguntas importadas.",
+                )}
               </p>
             )}
             <ErrorBox message={error} />
             <div className="question-actions">
               <button disabled={!ready || busy}>
-                {busy ? "Importando…" : "Confirmar importación"}
+                {busy ? tr("Importando…") : tr("Confirmar importación")}
               </button>
               <button
                 className="secondary"
@@ -249,7 +259,7 @@ export default function CategoryTransfer({
                   setError("");
                 }}
               >
-                Cancelar
+                {tr("Cancelar")}
               </button>
             </div>
           </form>

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Link } from "react-router-dom";
 const logoUrl = new URL(
   "../assets/images/Logo_Kojelo_Kuko_web.webp",
@@ -8,24 +9,26 @@ export default function Home() {
     <main className="hero">
       <div className="hero-intro">
         <div className="hero-copy">
-          <span className="eyebrow">DOS MENTES. UNA RESPUESTA.</span>
+          <span className="eyebrow">{tr("DOS MENTES. UNA RESPUESTA.")}</span>
           <h1>
-            Piensa.
+            {tr("Piensa.")}
             <br />
-            Debate.
+            {tr("Debate.")}
             <br />
-            <em>¡Dale al ENTER!</em>
+            <em>{tr("¡Dale al ENTER!")}</em>
           </h1>
           <p>
-            El juego de programación que se juega en pareja.
+            {tr("El juego de preguntas que se juega en pareja")}
             <br />
-            Una persona a la izquierda. Otra a la derecha. ¿se ponen de acuerdo?
+            {tr(
+              "Una persona a la izquierda. Otra a la derecha. ¿se ponen de acuerdo?",
+            )}
           </p>
         </div>
         <img
           className="hero-logo"
           src={logoUrl}
-          alt="Koje lo Kuko, la mascota del juego"
+          alt={tr("Koje lo Kuko, la mascota del juego")}
           width={1280}
           height={1280}
           decoding="async"
@@ -33,16 +36,16 @@ export default function Home() {
       </div>
       <div className="choices">
         <Link className="card home-card" to="/teacher">
-          <h2>Soy profesor</h2>
-          <p>Prepara el reto y dirige la clase</p>
+          <h2>{tr("Soy profesor")}</h2>
+          <p>{tr("Prepara el reto y dirige la clase")}</p>
         </Link>
         <Link className="card home-card lime" to="/join">
-          <h2>Soy alumno</h2>
-          <p>Entra con tu código y busca pareja</p>
+          <h2>{tr("Soy alumno")}</h2>
+          <p>{tr("Entra con tu código y busca pareja")}</p>
         </Link>
       </div>
       <p className="muted">
-        ⚪ BLANCO / IZQUIERDA &nbsp; + &nbsp; ⚫ NEGRO / DERECHA
+        {tr("⚪ BLANCO / IZQUIERDA   +   ⚫ NEGRO / DERECHA")}
       </p>
     </main>
   );

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import CategoryTransfer from "../components/CategoryTransfer";
 import { StatementImage } from "../components/StatementImage";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +19,7 @@ export default function Questions() {
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ render: () => string } | null>(null);
   const [editor, setEditor] = useState<{
     question: BankQuestion | null;
   } | null>(null);
@@ -74,29 +75,29 @@ export default function Questions() {
   const editable = data?.categories.filter((c) => c.canEdit) ?? [];
   const open = (question: BankQuestion | null) => {
     setEditor({ question });
-    setNotice("");
+    setNotice(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   return (
     <main>
-      <Link to="/teacher">← Volver a mis partidas</Link>
+      <Link to="/teacher">{tr("← Volver a mis partidas")}</Link>
       <div className="heading question-heading">
         <div>
-          <span className="eyebrow">ESPACIO DEL PROFESOR</span>
-          <h1>Banco de preguntas</h1>
+          <span className="eyebrow">{tr("ESPACIO DEL PROFESOR")}</span>
+          <h1>{tr("Banco de preguntas")}</h1>
           <p className="muted">
-            Crea categorías privadas o usa las que otros profesores han
-            compartido. Solo las preguntas activas se incluyen en nuevas
-            partidas. Las partidas ya creadas conservan su selección.
+            {tr(
+              "Crea categorías privadas o usa las que otros profesores han compartido. Solo las preguntas activas se incluyen en nuevas partidas. Las partidas ya creadas conservan su selección.",
+            )}
           </p>
         </div>
         {!editor && editable.length > 0 && (
-          <button onClick={() => open(null)}>+ Nueva pregunta</button>
+          <button onClick={() => open(null)}>{tr("+ Nueva pregunta")}</button>
         )}
       </div>
       {notice && (
         <p className="success" role="status">
-          {notice}
+          {notice?.render()}
         </p>
       )}
       {editor ? (
@@ -109,9 +110,12 @@ export default function Questions() {
             setReload((n) => n + 1);
           }}
           onSaved={() => {
-            setNotice(
-              editor.question ? "Pregunta actualizada." : "Pregunta creada.",
-            );
+            setNotice({
+              render: () =>
+                editor.question
+                  ? tr("Pregunta actualizada.")
+                  : tr("Pregunta creada."),
+            });
             setEditor(null);
             setReload((n) => n + 1);
           }}
@@ -124,7 +128,7 @@ export default function Questions() {
             onImported={(id) => {
               setSearch("");
               setQuery("");
-              setNotice("");
+              setNotice(null);
               setPage(1);
               setCategoryId(String(id));
               setReload((n) => n + 1);
@@ -134,7 +138,7 @@ export default function Questions() {
             categories={data?.categories ?? []}
             onChange={(deletedId) => {
               if (deletedId !== undefined) {
-                setNotice("");
+                setNotice(null);
                 setTransferKey((n) => n + 1);
                 if (categoryId === String(deletedId)) {
                   setCategoryId("");
@@ -146,7 +150,7 @@ export default function Questions() {
           />
           <div className="card question-toolbar">
             <label>
-              Filtrar por categoría
+              {tr("Filtrar por categoría")}
               <select
                 value={categoryId}
                 onChange={(e) => {
@@ -154,7 +158,7 @@ export default function Questions() {
                   setPage(1);
                 }}
               >
-                <option value="">Todas las disponibles</option>
+                <option value="">{tr("Todas las disponibles")}</option>
                 {data?.categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {categoryLabel(c)}
@@ -163,19 +167,24 @@ export default function Questions() {
               </select>
             </label>
             <label>
-              Buscar por enunciado o categoría
+              {tr("Buscar por enunciado o categoría")}
               <input
                 type="search"
                 value={search}
                 maxLength={120}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar preguntas…"
+                placeholder={tr("Buscar preguntas…")}
               />
             </label>
             <p>
               {data
-                ? `${data.total} preguntas${query ? " encontradas" : " en el banco"} · ${data.activeTotal} activas en total`
-                : "Cargando banco…"}
+                ? tr(
+                    "{0} preguntas{1} · {2} activas en total",
+                    data.total,
+                    query ? tr(" encontradas") : tr(" en el banco"),
+                    data.activeTotal,
+                  )
+                : tr("Cargando banco…")}
             </p>
           </div>
           <ErrorBox message={error} />
@@ -184,11 +193,11 @@ export default function Questions() {
               className="secondary"
               onClick={() => setReload((n) => n + 1)}
             >
-              Reintentar
+              {tr("Reintentar")}
             </button>
           )}
           {loading ? (
-            <p role="status">Cargando preguntas…</p>
+            <p role="status">{tr("Cargando preguntas…")}</p>
           ) : (
             !error && (
               <>
@@ -196,13 +205,15 @@ export default function Questions() {
                   <div className="card">
                     <h2>
                       {query
-                        ? "No hay coincidencias"
-                        : "Todavía no hay preguntas"}
+                        ? tr("No hay coincidencias")
+                        : tr("Todavía no hay preguntas")}
                     </h2>
                     <p>
                       {query
-                        ? "Prueba otro enunciado o categoría."
-                        : "Crea una pregunta para empezar a preparar partidas."}
+                        ? tr("Prueba otro enunciado o categoría.")
+                        : tr(
+                            "Crea una pregunta para empezar a preparar partidas.",
+                          )}
                     </p>
                   </div>
                 ) : (
@@ -211,11 +222,11 @@ export default function Questions() {
                       <article className="card bank-question" key={q.id}>
                         <div className="question-meta">
                           <span className="badge">
-                            {q.isActive ? "Activa" : "Desactivada"}
+                            {q.isActive ? tr("Activa") : tr("Desactivada")}
                           </span>
                           <span className="badge">{q.category}</span>
                           {!editable.some((c) => c.id === q.categoryId) && (
-                            <span className="muted">Solo lectura</span>
+                            <span className="muted">{tr("Solo lectura")}</span>
                           )}
                         </div>
                         <h2>{q.statement}</h2>
@@ -236,10 +247,10 @@ export default function Questions() {
                                 : "")
                             }
                           >
-                            <strong>⚪ BLANCO / IZQUIERDA</strong>
+                            <strong>{tr("⚪ BLANCO / IZQUIERDA")}</strong>
                             <p>{q.leftOption}</p>
                             {q.correctOption === "LEFT" && (
-                              <span>✓ Respuesta correcta</span>
+                              <span>{tr("✓ Respuesta correcta")}</span>
                             )}
                           </div>
                           <div
@@ -250,15 +261,15 @@ export default function Questions() {
                                 : "")
                             }
                           >
-                            <strong>⚫ NEGRO / DERECHA</strong>
+                            <strong>{tr("⚫ NEGRO / DERECHA")}</strong>
                             <p>{q.rightOption}</p>
                             {q.correctOption === "RIGHT" && (
-                              <span>✓ Respuesta correcta</span>
+                              <span>{tr("✓ Respuesta correcta")}</span>
                             )}
                           </div>
                         </div>
                         <details>
-                          <summary>Ver explicación</summary>
+                          <summary>{tr("Ver explicación")}</summary>
                           <p className="question-explanation">
                             {q.explanation}
                           </p>
@@ -269,12 +280,15 @@ export default function Questions() {
                               className="secondary"
                               role="switch"
                               aria-checked={q.isActive}
-                              aria-label={`Pregunta activa: ${q.statement}`}
+                              aria-label={tr(
+                                "Pregunta activa: {0}",
+                                q.statement,
+                              )}
                               disabled={busy}
                               onClick={async () => {
                                 if (busy) return;
                                 setBusy(true);
-                                setNotice("");
+                                setNotice(null);
                                 setError("");
                                 try {
                                   const updated = await api<BankQuestion>(
@@ -286,11 +300,16 @@ export default function Questions() {
                                     "PUT",
                                   );
                                   setReload((n) => n + 1);
-                                  setNotice(
-                                    updated.isActive
-                                      ? "Pregunta activada para nuevas partidas."
-                                      : "Pregunta desactivada. No aparecerá en nuevas partidas.",
-                                  );
+                                  setNotice({
+                                    render: () =>
+                                      updated.isActive
+                                        ? tr(
+                                            "Pregunta activada para nuevas partidas.",
+                                          )
+                                        : tr(
+                                            "Pregunta desactivada. No aparecerá en nuevas partidas.",
+                                          ),
+                                  });
                                 } catch (e) {
                                   setError((e as Error).message);
                                 } finally {
@@ -298,14 +317,14 @@ export default function Questions() {
                                 }
                               }}
                             >
-                              {q.isActive ? "Desactivar" : "Activar"}
+                              {q.isActive ? tr("Desactivar") : tr("Activar")}
                             </button>
                             <button
                               className="secondary"
                               disabled={busy}
                               onClick={() => open(q)}
                             >
-                              Editar
+                              {tr("Editar")}
                             </button>
                             <button
                               className="danger"
@@ -315,7 +334,7 @@ export default function Questions() {
                                 setDeleteError("");
                               }}
                             >
-                              Eliminar
+                              {tr("Eliminar")}
                             </button>
                           </div>
                         )}
@@ -324,23 +343,27 @@ export default function Questions() {
                   </div>
                 )}
                 {!!data?.total && (
-                  <nav className="pagination" aria-label="Páginas de preguntas">
+                  <nav
+                    className="pagination"
+                    aria-label={tr("Páginas de preguntas")}
+                  >
                     <button
                       className="secondary"
                       disabled={page === 1}
                       onClick={() => setPage((p) => p - 1)}
                     >
-                      Anterior
+                      {tr("Anterior")}
                     </button>
                     <span>
-                      Página {page} de {Math.ceil(data.total / data.pageSize)}
+                      {tr("Página")} {page} {tr("de")}{" "}
+                      {Math.ceil(data.total / data.pageSize)}
                     </span>
                     <button
                       className="secondary"
                       disabled={page * data.pageSize >= data.total}
                       onClick={() => setPage((p) => p + 1)}
                     >
-                      Siguiente
+                      {tr("Siguiente")}
                     </button>
                   </nav>
                 )}
@@ -358,11 +381,12 @@ export default function Questions() {
           else setDeleting(null);
         }}
       >
-        <h2 id="delete-title">¿Eliminar esta pregunta?</h2>
+        <h2 id="delete-title">{tr("¿Eliminar esta pregunta?")}</h2>
         <p>{deleting?.statement}</p>
         <p className="muted">
-          Dejará de aparecer en nuevas partidas. Las partidas ya creadas
-          conservarán su copia.
+          {tr(
+            "Dejará de aparecer en nuevas partidas. Las partidas ya creadas conservarán su copia.",
+          )}
         </p>
         <ErrorBox message={deleteError} />
         <div className="question-actions">
@@ -372,7 +396,7 @@ export default function Questions() {
             disabled={busy}
             onClick={() => setDeleting(null)}
           >
-            Cancelar
+            {tr("Cancelar")}
           </button>
           <button
             className="danger"
@@ -388,7 +412,9 @@ export default function Questions() {
                   "DELETE",
                 );
                 setDeleting(null);
-                setNotice("Pregunta eliminada del banco.");
+                setNotice({
+                  render: () => tr("Pregunta eliminada del banco."),
+                });
                 setReload((n) => n + 1);
               } catch (e) {
                 setDeleteError((e as Error).message);
@@ -397,7 +423,7 @@ export default function Questions() {
               }
             }}
           >
-            {busy ? "Eliminando…" : "Eliminar pregunta"}
+            {busy ? tr("Eliminando…") : tr("Eliminar pregunta")}
           </button>
         </div>
       </dialog>

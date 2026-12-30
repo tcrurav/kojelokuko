@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -19,7 +20,7 @@ export default function Administration() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ render: () => string } | null>(null);
   const [deleting, setDeleting] = useState<Teacher | null>(null);
   useEffect(() => {
     void api<{ role: string }>("/auth/me")
@@ -55,7 +56,7 @@ export default function Administration() {
   async function change(teacher: Teacher, remove = false) {
     setBusy(true);
     setError("");
-    setNotice("");
+    setNotice(null);
     try {
       await api(
         `/admin/teachers/${teacher.id}`,
@@ -63,13 +64,14 @@ export default function Administration() {
         remove ? "DELETE" : "PUT",
       );
       setDeleting(null);
-      setNotice(
-        remove
-          ? "Profesor eliminado."
-          : teacher.isActive
-            ? "Profesor desactivado. Sus sesiones han sido revocadas."
-            : "Profesor activado.",
-      );
+      setNotice({
+        render: () =>
+          remove
+            ? tr("Profesor eliminado.")
+            : teacher.isActive
+              ? tr("Profesor desactivado. Sus sesiones han sido revocadas.")
+              : tr("Profesor activado."),
+      });
       setRevision((value) => value + 1);
     } catch (e) {
       setError((e as Error).message);
@@ -83,8 +85,8 @@ export default function Administration() {
     <main>
       <div className="heading">
         <div>
-          <span className="eyebrow">ADMINISTRACIÓN</span>
-          <h1>Profesores</h1>
+          <span className="eyebrow">{tr("ADMINISTRACIÓN")}</span>
+          <h1>{tr("Profesores")}</h1>
         </div>
         <button
           className="secondary"
@@ -93,24 +95,25 @@ export default function Administration() {
             navigate("/");
           }}
         >
-          Cerrar sesión
+          {tr("Cerrar sesión")}
         </button>
       </div>
       <ErrorBox message={error} />
-      {allowed === null && <p role="status">Comprobando acceso…</p>}
+      {allowed === null && <p role="status">{tr("Comprobando acceso…")}</p>}
       {allowed === false && (
         <p>
-          No tienes acceso a este panel.{" "}
-          <Link to="/teacher/login">Volver al acceso</Link>
+          {tr("No tienes acceso a este panel.")}{" "}
+          <Link to="/teacher/login">{tr("Volver al acceso")}</Link>
         </p>
       )}
       {allowed && (
         <>
           <p>
-            Activa las cuentas para permitir el acceso a la plataforma. Los
-            nuevos registros esperan tu aprobación.
+            {tr(
+              "Activa las cuentas para permitir el acceso a la plataforma. Los nuevos registros esperan tu aprobación.",
+            )}
           </p>
-          <Link to="/teacher">Ir al espacio del profesor</Link>
+          <Link to="/teacher">{tr("Ir al espacio del profesor")}</Link>
           <form
             className="card"
             onSubmit={(event) => {
@@ -123,21 +126,21 @@ export default function Administration() {
             }}
           >
             <label>
-              Buscar por nombre o email
+              {tr("Buscar por nombre o email")}
               <input name="search" maxLength={120} type="search" />
             </label>
-            <button disabled={busy}>Buscar</button>
+            <button disabled={busy}>{tr("Buscar")}</button>
           </form>
-          <p role="status">{notice}</p>
+          <p role="status">{notice?.render()}</p>
           {loading ? (
-            <p role="status">Cargando profesores…</p>
+            <p role="status">{tr("Cargando profesores…")}</p>
           ) : (
             <>
               <p>
                 {data.total} {data.total === 1 ? "profesor" : "profesores"}
               </p>
               {!data.teachers.length && (
-                <p>No hay profesores para esta búsqueda.</p>
+                <p>{tr("No hay profesores para esta búsqueda.")}</p>
               )}
               <div className="admin-teachers">
                 {data.teachers.map((teacher) => (
@@ -147,63 +150,78 @@ export default function Administration() {
                       <p>{teacher.email}</p>
                     </div>
                     <p className="badge">
-                      {teacher.isActive ? "Activo" : "Desactivado / pendiente"}
+                      {teacher.isActive
+                        ? tr("Activo")
+                        : tr("Desactivado / pendiente")}
                     </p>
                     <div className="admin-actions">
                       <button
                         disabled={busy}
                         onClick={() => void change(teacher)}
-                        aria-label={`${teacher.isActive ? "Desactivar" : "Activar"} a ${teacher.name}`}
+                        aria-label={tr(
+                          "{0} a {1}",
+                          teacher.isActive ? tr("Desactivar") : tr("Activar"),
+                          teacher.name,
+                        )}
                       >
-                        {teacher.isActive ? "Desactivar" : "Activar"}
+                        {teacher.isActive ? tr("Desactivar") : tr("Activar")}
                       </button>
                       <button
                         className="secondary"
                         disabled={busy}
                         onClick={() => setDeleting(teacher)}
-                        aria-label={`Borrar a ${teacher.name}`}
+                        aria-label={tr("Borrar a {0}", teacher.name)}
                       >
-                        Borrar
+                        {tr("Borrar")}
                       </button>
                     </div>
                     {deleting?.id === teacher.id && (
-                      <div role="alert" className="card admin-teacher-confirmation">
+                      <div
+                        role="alert"
+                        className="card admin-teacher-confirmation"
+                      >
                         <p>
-                          ¿Borrar la cuenta de {teacher.name}? Se eliminarán sus
-                          datos de acceso y se conservará el historial de
-                          partidas. Esta acción no se puede deshacer.
+                          {tr("¿Borrar la cuenta de")} {teacher.name}
+                          {tr(
+                            "? Se eliminarán sus datos de acceso y se conservará el historial de partidas. Esta acción no se puede deshacer.",
+                          )}
                         </p>
                         <button
                           disabled={busy}
                           onClick={() => void change(teacher, true)}
                         >
-                          Confirmar borrado
+                          {tr("Confirmar borrado")}
                         </button>{" "}
                         <button
                           className="secondary"
                           disabled={busy}
                           onClick={() => setDeleting(null)}
                         >
-                          Cancelar
+                          {tr("Cancelar")}
                         </button>
                       </div>
                     )}
                   </article>
                 ))}
               </div>
-              <nav className="admin-actions" aria-label="Páginas de profesores">
+              <nav
+                className="admin-actions"
+                aria-label={tr("Páginas de profesores")}
+              >
                 <button
                   disabled={busy || page === 1}
                   onClick={() => setPage(page - 1)}
                 >
-                  Anterior
+                  {tr("Anterior")}
                 </button>
-                <span>Página {page}</span>
+                <span>
+                  {tr("Página")} {page}
+                </span>
                 <button
                   disabled={busy || page * 25 >= data.total}
                   onClick={() => setPage(page + 1)}
                 >
-                  Siguiente
+                  {tr("Siguiente")}
                 </button>
               </nav>
             </>

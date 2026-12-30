@@ -76,8 +76,9 @@ test("A teacher and two players complete a round using the keyboard and mobile b
   }
   await page.goto(page.url() + "?polling");
   await expect(page.getByRole("status")).toContainText("polling");
-  const ctxA = await browser.newContext();
+  const ctxA = await browser.newContext({ locale: "es-ES" });
   const ctxB = await browser.newContext({
+    locale: "es-ES",
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
