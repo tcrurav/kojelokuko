@@ -154,25 +154,18 @@ test("A teacher and two players complete a round using the keyboard and mobile b
     await b.emulateMedia({ reducedMotion: "reduce" });
     await page.getByRole("button", { name: "Mostrar podio final" }).click();
     await expect(page.locator(".podium-confetti")).toBeVisible();
-    await page.waitForFunction(
-      () => {
-        const canvas =
-          document.querySelector<HTMLCanvasElement>(".podium-confetti");
-        if (!canvas?.width || !canvas.height) return false;
-        return canvas
-          .getContext("2d")
-          ?.getImageData(0, 0, canvas.width, canvas.height)
-          .data.some((value) => value > 0);
-      },
-      undefined,
-      { timeout: 2500 },
-    );
+    const piece = page.locator(".podium-confetti i").first();
+    const transform = () =>
+      piece.evaluate((el) => getComputedStyle(el).transform);
+    const initial = await transform();
+    await expect.poll(transform).not.toBe(initial);
     await expect(a.locator(".podium-confetti")).toBeVisible();
     await expect(b.locator(".podium")).toBeVisible();
     await expect(b.locator(".podium-confetti")).toBeHidden();
-    await expect(page.locator(".podium-confetti")).toBeHidden({
-      timeout: 6500,
-    });
+    await b.getByRole("button", { name: "Activar confeti" }).click();
+    await expect(b.locator(".podium-confetti")).toBeVisible();
+    await page.getByRole("button", { name: "Detener confeti" }).click();
+    await expect(page.locator(".podium-confetti")).toBeHidden();
     await expect(
       page.getByRole("heading", { name: "¡Un aplauso para el aula!" }),
     ).toBeVisible();
