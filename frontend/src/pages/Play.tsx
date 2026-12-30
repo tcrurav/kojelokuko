@@ -556,7 +556,6 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
               </h1>
               {game.status === "FINISHED" && (
                 <div className="podium">
-                  <PodiumConfetti key={game.id} />
                   {state.teamRanking.slice(0, 3).map((r, i) => (
                     <div className="card" key={r.id}>
                       <span>{["🥇", "🥈", "🥉"][i]}</span>
@@ -568,6 +567,7 @@ export default function Play({ teacher = false }: { teacher?: boolean }) {
                   ))}
                 </div>
               )}
+              {game.status === "FINISHED" && <PodiumConfetti key={game.id} />}
               <h2>{tr("Clasificación por equipos")}</h2>
               <div className="rankings">
                 {state.teamRanking.map((r, i) => (

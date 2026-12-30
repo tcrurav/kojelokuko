@@ -411,4 +411,6 @@ export const english = {
   Documentación: "Documentation",
   "Tuya, pública": "Yours, public",
   "Compartida #": "Shared #",
+  "Detener confeti": "Stop confetti",
+  "Activar confeti": "Start confetti",
 } as const;
