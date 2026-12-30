@@ -86,6 +86,7 @@ Puede ajustarse sin romper la separación de responsabilidades.
 - timestamps
 
 ### Game
+- `speedBonusEnabled` BOOLEAN NOT NULL DEFAULT true, añadido por `202612300001-speed-bonus.cjs`. Se guarda al crear la partida y el servidor lo consulta al puntuar.
 - `showPartnerOption` BOOLEAN NOT NULL DEFAULT true, añadido por `202609140001-partner-option-visibility.cjs`. Se valida como booleano al crear la partida. Cuando es false, el snapshot personalizado devuelve `null` en la opción ajena incluso después del cierre (ambas para espectadores); el profesor recibe ambos textos. HTTP y Socket.IO usan el mismo snapshot, también en reconexiones.
 - `id`
 - `teacherId` FK
@@ -332,7 +333,7 @@ Solo el propietario puede invocar `DELETE /api/categories/:id` con `{name, isPub
 
 La exportación autenticada `GET /api/categories/:id/export` devuelve JSON `koje-lo-kuko/category` versión 1 con nombre y preguntas, sin IDs ni permisos. Las imágenes se incluyen como datos WebP en base64. `POST /api/categories/import` acepta `{archive, destination}`, con `{id, isPublic}` para una categoría propia existente o `{name}` para crear una privada. El servidor valida el archivo (1000 preguntas y 32 MiB como máximo), procesa las imágenes y añade los registros en una transacción. Bloquea el destino existente y comprueba su visibilidad para evitar publicar por accidente.
 
-`POST /api/games` recibe `categories: [{categoryId, count}]`, `questionDurationSeconds` y opcionalmente `showPartnerOption`. Se rechazan categorías duplicadas, cupos no positivos y totales superiores a 20. Dentro de la transacción se validan acceso y disponibilidad, se sortea cada cupo y se mezcla el resultado. `GameQuestion.questionSnapshot` guarda el nombre de categoría y el contenido de cada pregunta.
+`POST /api/games` recibe `categories: [{categoryId, count}]`, `questionDurationSeconds` y opcionalmente `showPartnerOption` y `speedBonusEnabled`. Se rechazan categorías duplicadas, cupos no positivos y totales superiores a 20. Dentro de la transacción se validan acceso y disponibilidad, se sortea cada cupo y se mezcla el resultado. `GameQuestion.questionSnapshot` guarda el nombre de categoría y el contenido de cada pregunta.
 
 La selección excluye preguntas borradas y desactivadas (`deletedAt IS NULL AND isActive = true`). `PUT /api/questions/:id/activation` requiere permisos de edición y `{version, isActive}` validado con Zod; bloquea la fila y aumenta la versión, compartida con edición y borrado. El listado conserva preguntas activas/desactivadas y devuelve `activeTotal` visible para configurar partidas. El cambio de activación no modifica los snapshots `GameQuestion` existentes.
 
@@ -426,7 +427,7 @@ Servicio puro:
 ```text
 incorrecta -> 0
 correcta -> 1000 + bonus [0..500]
-bonus = round(500 * remainingMs / durationMs)
+bonus = speedBonusEnabled ? round(500 * remainingMs / durationMs) : 0
 ```
 
 Clampear valores. Testear bordes:
