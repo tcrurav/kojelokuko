@@ -16,6 +16,12 @@ test("Accuracy outweighs speed and the bonus is capped", () => {
   assert.equal(score(true, 30000, 20000), 1500);
   assert.equal(score(true, 10000, 20000), 1250);
 });
+test("Disabling the speed bonus awards equal points at every valid response time", () => {
+  for (const remaining of [0, 10000, 20000]) {
+    assert.equal(score(true, remaining, 20000, false), 1000);
+    assert.equal(score(false, remaining, 20000, false), 0);
+  }
+});
 test("Game codes are readable and varied", () => {
   const codes = new Set(Array.from({ length: 2000 }, gameCode));
   assert.ok(codes.size > 1990);

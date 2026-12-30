@@ -58,6 +58,7 @@ export async function createGame(
   selection: { categoryId: number; count: number }[],
   duration: number,
   showPartnerOption = true,
+  speedBonusEnabled = true,
 ) {
   const categories = selectionSchema.parse(selection);
   for (let attempt = 0; attempt < 8; attempt++)
@@ -93,6 +94,7 @@ export async function createGame(
             questionCount: questions.length,
             questionDurationSeconds: duration,
             showPartnerOption,
+            speedBonusEnabled,
           },
           { transaction },
         );
@@ -417,6 +419,7 @@ export async function command(
                 correct,
                 game.questionExpiresAt.getTime() - now,
                 game.questionDurationSeconds * 1000,
+                game.speedBonusEnabled,
               ),
               answeredAt: new Date(now),
             },

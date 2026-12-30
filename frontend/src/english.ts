@@ -152,6 +152,11 @@ export const english = {
   "de 20 preguntas": "of 20 questions",
   "· Reduce el total para continuar.": "· Reduce the total to continue.",
   "No hay preguntas activas.": "No active questions.",
+  "Puntuación por acierto": "Points per correct answer",
+  "Con bonus de tiempo": "With time bonus",
+  "Sin bonus de tiempo": "Without time bonus",
+  "Cada acierto suma 1000 puntos. El bonus añade hasta 500 puntos por rapidez.":
+    "Each correct answer earns 1,000 points. Faster answers earn up to 500 extra points with the bonus enabled.",
   "Segundos por pregunta": "Seconds per question",
   "¿Los jugadores pueden ver la opción de su compañero?":
     "Can players see their partner’s option?",

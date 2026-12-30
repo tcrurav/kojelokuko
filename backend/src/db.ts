@@ -38,6 +38,7 @@ export interface Row {
   finishedAt: Date | null;
   rankingView: string;
   showPartnerOption: boolean;
+  speedBonusEnabled: boolean;
   avatar: string;
   sessionTokenHash: string;
   leftPlayerId: number;
@@ -130,6 +131,7 @@ export const Game = model("Game", {
   startedAt: { type: D.DATE(3) },
   finishedAt: { type: D.DATE(3) },
   rankingView: { type: D.STRING, defaultValue: "hidden" },
+  speedBonusEnabled: { type: D.BOOLEAN, allowNull: false, defaultValue: true },
   showPartnerOption: { type: D.BOOLEAN, allowNull: false, defaultValue: true },
 });
 export const Player = model("Player", {
