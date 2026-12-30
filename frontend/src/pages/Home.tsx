@@ -44,8 +44,20 @@ export default function Home() {
           <p>{tr("Entra con tu código y busca pareja")}</p>
         </Link>
       </div>
-      <p className="muted">
-        {tr("⚪ BLANCO / IZQUIERDA   +   ⚫ NEGRO / DERECHA")}
+      <p className="muted role-guide">
+        <span className="role-side">
+          <span aria-hidden="true">⚪</span>{" "}
+          <span>{tr("BLANCO")}</span>
+          <span className="role-separator"> / </span>
+          <span>{tr("IZQUIERDA")}</span>
+        </span>
+        <span className="role-separator">   +   </span>
+        <span className="role-side">
+          <span aria-hidden="true">⚫</span>{" "}
+          <span>{tr("NEGRO")}</span>
+          <span className="role-separator"> / </span>
+          <span>{tr("DERECHA")}</span>
+        </span>
       </p>
     </main>
   );
