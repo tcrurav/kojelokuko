@@ -10,6 +10,7 @@ import Play from "./pages/Play";
 import Questions from "./pages/Questions";
 import Administration from "./pages/Administration";
 import "./style.css";
+import "./student.css";
 import { localizeValidation } from "./validation";
 
 document.addEventListener("invalid", localizeValidation, true);

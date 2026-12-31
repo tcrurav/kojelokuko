@@ -30,6 +30,8 @@ El backend y Sequelize CLI cargan `.env` desde la raíz automáticamente. Para d
 
 ## Verificación
 
+- Tras ejecutar `npm run build`, la prueba `npx playwright test student-layout` comprueba la vista del alumno en Chromium con una clase simulada y Socket.IO por polling. No requiere MySQL.
+
 - `npm run build`: TypeScript estricto backend/frontend y build Vite.
 - `npm test`: pruebas unitarias de reglas, seeder y teclado, sin requerir DB.
 - `docker compose config --quiet`: validación de infraestructura.
@@ -39,6 +41,9 @@ El backend y Sequelize CLI cargan `.env` desde la raíz automáticamente. Para d
 La prueba de integración cubre registro/login, autorización, cinco preguntas, orientación, solicitudes obsoletas, respuestas simultáneas, ocultación de soluciones/puntos, timeout, reconexión y rankings. Incluye una regresión con ocho jugadores, superior al tamaño del pool MySQL, y confirmación de espectadores. Los emails de prueba también usan los prefijos `pool-*` y `browser-*`. No sustituye una prueba presencial de red institucional.
 
 ## Uso en el aula
+
+En la vista del alumno, el tiempo y el botón de respuesta permanecen visibles mientras se puede contestar. Si el contenido supera la altura disponible, usa **Anterior** y **Siguiente** para recorrerlo. Puedes pulsar la imagen para ampliarla y cerrar la ampliación con el botón o con Escape. Si hay varias personas libres, elige a tu pareja en la lista antes de indicar su posición.
+
 
 Durante una pregunta activa, el profesor dispone de «Ocultar respuestas en mi pantalla» / «Mostrar respuestas en mi pantalla» para controlar la proyección. Se mantiene su elección para las siguientes preguntas mientras permanezca en la pantalla; al cerrar cada pregunta se muestran las respuestas para comentarlas. Este control solo afecta a la pantalla del profesor.
 

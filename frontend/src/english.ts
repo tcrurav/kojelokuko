@@ -1,4 +1,6 @@
 export const english = {
+  "Ampliar imagen": "Enlarge image",
+  "Cerrar imagen": "Close image",
   "El conocimiento se comparte.": "Knowledge is for sharing.",
   "Piensa en voz alta. Juega en equipo.": "Think out loud. Play as a team.",
   "Se ha eliminado «": "Deleted «",
