@@ -39,17 +39,18 @@ Caddy es el punto público. MySQL no debe exponerse fuera de la red Docker salvo
 │   └── architecture.md
 ├── backend/
 │   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── sockets/
-│   │   ├── validators/
-│   │   ├── utils/
-│   │   ├── types/
-│   │   └── app.ts
+│   │   ├── features/
+│   │   │   ├── administration/
+│   │   │   ├── auth/
+│   │   │   ├── categories/
+│   │   │   ├── games/
+│   │   │   ├── health/
+│   │   │   └── questions/
+│   │   ├── shared/
+│   │   ├── db.ts
+│   │   ├── domain.ts
+│   │   ├── app.ts
+│   │   └── index.ts
 │   ├── migrations/
 │   ├── seeders/
 │   ├── tests/
@@ -71,6 +72,12 @@ Caddy es el punto público. MySQL no debe exponerse fuera de la red Docker salvo
 ```
 
 Puede ajustarse sin romper la separación de responsabilidades.
+
+Cada funcionalidad del backend reúne las rutas en `*.routes.ts`, la adaptación de peticiones y respuestas HTTP en `*.controller.ts` y la lógica de negocio y persistencia en `*.service.ts`. El módulo `games` también gestiona la entrada de jugadores y los eventos de `games.socket.ts`. REST y Socket.IO comparten los servicios de autenticación y partidas.
+
+`app.ts` monta los routers bajo `/api`. Las rutas de carga de preguntas e importación de categorías se montan antes del lector JSON general de 16 KB para autenticar al profesor antes de leer cuerpos grandes. `shared/` contiene las utilidades comunes de HTTP, errores e imágenes.
+
+Los archivos `*.models.ts` definen los modelos Sequelize y sus tipos en la funcionalidad propietaria. `auth` define `Teacher`, compartido con administración. `categories` define `Category` y `questions` define `Question`, `QuestionImage` y la asociación con la categoría. `games` agrupa los modelos de partidas, jugadores, parejas, rondas y respuestas. Todos usan la conexión de `db.ts`. El diagnóstico de salud solo necesita esa conexión.
 
 ## 4. Modelo de datos
 

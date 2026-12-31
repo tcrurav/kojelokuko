@@ -1,9 +1,10 @@
 import sharp from "sharp";
 import { z } from "zod";
-import { AppError, requireThat } from "./domain";
-import { QuestionImage } from "./db";
+import { AppError, requireThat } from "../domain";
+import { QuestionImage } from "../features/questions/questions.models";
 
 const maxBytes = 5 * 1024 * 1024;
+
 export const imageInput = z
   .string()
   .max(4 * Math.ceil(maxBytes / 3) + 32)
@@ -47,6 +48,7 @@ export async function encodeImage(value: string) {
     throw new AppError("invalid_image", 400);
   }
 }
+
 export async function readImage(id: number | null, requestedId: number) {
   requireThat(id && id === requestedId, "image_not_found", 404);
   const image = await QuestionImage.findByPk(id);
