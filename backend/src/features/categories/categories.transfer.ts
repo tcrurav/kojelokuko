@@ -1,21 +1,22 @@
 import { z } from "zod";
-import { Category, db, Question, QuestionImage } from "./db";
-import { AppError, requireThat } from "./domain";
-import { encodeImage } from "./images";
+import { Category } from "./categories.models";
+import { db } from "../../db";
+import { Question, QuestionImage } from "../questions/questions.models";
+import { AppError, requireThat } from "../../domain";
+import { encodeImage } from "../../shared/images";
+import { categorySchema, saveCategory, visibleTo } from "./categories.service";
 import {
-  categorySchema,
   distinctOptions,
   questionFields,
-  saveCategory,
   storedFields,
-  visibleTo,
-} from "./questions";
+} from "../questions/questions.service";
 
 const maxQuestions = 1000;
 const maxBytes = 32 * 1024 * 1024;
 const entry = questionFields
   .extend({ isActive: z.boolean() })
   .refine(distinctOptions);
+
 export const archiveSchema = z
   .object({
     format: z.literal("koje-lo-kuko/category"),
@@ -83,6 +84,7 @@ export async function exportCategory(teacherId: number, id: number) {
     return archive;
   });
 }
+
 export async function importCategory(teacherId: number, body: unknown) {
   const parsed = importSchema.safeParse(body);
   if (!parsed.success) throw new AppError("invalid_archive", 400);

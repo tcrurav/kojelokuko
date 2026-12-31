@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveSchema } from "../src/category-transfer";
+import { archiveSchema } from "../src/features/categories/categories.transfer";
 
 test("Both documentation banks can be imported without internal identifiers", async () => {
   for (const file of [

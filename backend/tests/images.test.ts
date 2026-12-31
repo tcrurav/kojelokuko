@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { imageInput, encodeImage } from "../src/images";
-import { questionSchema } from "../src/questions";
+import { imageInput, encodeImage } from "../src/shared/images";
+import { questionSchema } from "../src/features/questions/questions.service";
 test("Question images are optional, removable and limited to embedded raster data", () => {
   const question = {
     statement: "Which image?",

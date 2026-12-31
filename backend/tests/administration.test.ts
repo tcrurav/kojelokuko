@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
-import { Teacher } from "../src/db";
-import { authenticate } from "../src/app";
+import { Teacher } from "../src/features/auth/auth.models";
+import { authenticate } from "../src/features/auth/auth.service";
 import {
   requireActiveAccount,
   requireAdministrator,
-} from "../src/administration";
+} from "../src/features/administration/administration.service";
 
 test("New accounts require activation and never start as administrators", () => {
   const account = Teacher.build({ name: "Test" });

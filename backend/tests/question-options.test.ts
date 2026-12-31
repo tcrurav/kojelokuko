@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { questionSchema } from "../src/questions";
+import { questionSchema } from "../src/features/questions/questions.service";
 
 test("Options distinguish case but ignore surrounding whitespace", () => {
   const question = {
