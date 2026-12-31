@@ -1,20 +1,20 @@
-import { readImage } from "./images";
-import { createHash, randomBytes, randomInt } from "node:crypto";
+import { Identity, hash } from "../auth/auth.service";
+import { readImage } from "../../shared/images";
+import { randomBytes, randomInt } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { visibleTo, selectionSchema } from "./questions";
+import { visibleTo, selectionSchema } from "../categories/categories.service";
 import { Op, Transaction, UniqueConstraintError } from "sequelize";
+import { db } from "../../db";
 import {
-  db,
   Game,
   Player,
   Team,
   TeamMember,
-  Question,
   GameQuestion,
   TeamAnswer,
   PairRequest,
-  Entity,
-} from "./db";
+} from "./games.models";
+import { Question } from "../questions/questions.models";
 import {
   requireThat,
   gameCode,
@@ -24,14 +24,13 @@ import {
   comment,
   AppError,
   Side,
-} from "./domain";
-export type Identity = { kind: "teacher" | "player"; id: number };
+} from "../../domain";
+
 export const gameEvents = new EventEmitter();
-export const hash = (token: string) =>
-  createHash("sha256").update(token).digest("hex");
+
 export async function authorize(
   identity: Identity,
-  game: Entity,
+  game: InstanceType<typeof Game>,
   transaction?: Transaction,
 ) {
   if (identity.kind === "teacher")
@@ -53,6 +52,7 @@ function shuffle<T>(values: T[]) {
   }
   return values;
 }
+
 export async function createGame(
   teacherId: number,
   selection: { categoryId: number; count: number }[],
@@ -123,6 +123,7 @@ export async function createGame(
     }
   throw new AppError("code_exhausted", 503);
 }
+
 export async function join(code: string, name: string, avatar: string) {
   return db.transaction(async (transaction) => {
     const game = await Game.findOne({
@@ -140,6 +141,7 @@ export async function join(code: string, name: string, avatar: string) {
     return { token, gameId: game.id, playerId: player.id, code: game.code };
   });
 }
+
 export async function expire(gameId: number) {
   const changed = await db.transaction(async (transaction) => {
     const game = await Game.findByPk(gameId, {
@@ -159,6 +161,7 @@ export async function expire(gameId: number) {
   if (changed) gameEvents.emit("expired", gameId);
   return changed;
 }
+
 export async function command(
   identity: Identity,
   gameId: number,
@@ -183,7 +186,7 @@ export async function command(
         TeamMember.findOne({ where: { playerId: identity.id }, transaction });
       const change = async (
         status: typeof game.status,
-        extra: Partial<Entity> = {},
+        extra: Partial<InstanceType<typeof Game>> = {},
       ) => {
         transition(game.status, status);
         await game.update({ status, ...extra }, { transaction });
@@ -449,6 +452,7 @@ export async function command(
     throw e;
   }
 }
+
 export async function snapshot(
   identity: Identity,
   gameId: number,
@@ -487,7 +491,7 @@ export async function snapshot(
       const visibleAnswers = answers.filter(
         (a) => revealed || a.gameQuestionId !== active?.id,
       );
-      const stats = (subset: Entity[]) => {
+      const stats = (subset: InstanceType<typeof TeamAnswer>[]) => {
         const ordered = [...subset].sort(
           (a, b) => a.gameQuestionId - b.gameQuestionId,
         );
@@ -621,4 +625,17 @@ export async function gameImage(
     where: { gameId, position: game.currentQuestionIndex },
   });
   return readImage(current?.imageId ?? null, imageId);
+}
+
+export function listGames(teacherId: number) {
+  return Game.findAll({ where: { teacherId }, order: [["id", "DESC"]] });
+}
+
+export async function lobbyCode(code: string) {
+  const game = await Game.findOne({
+    where: { code: code.toUpperCase() },
+  });
+  requireThat(game, "game_not_found", 404);
+  requireThat(game.status === "LOBBY", "game_closed");
+  return { code: game.code };
 }

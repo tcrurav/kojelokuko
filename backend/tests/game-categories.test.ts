@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { db, Game, GameQuestion, Question } from "../src/db";
-import { createGame } from "../src/services";
-import { selectionSchema } from "../src/questions";
+import { db } from "../src/db";
+import { Game, GameQuestion } from "../src/features/games/games.models";
+import { Question } from "../src/features/questions/questions.models";
+import { createGame } from "../src/features/games/games.service";
+import { selectionSchema } from "../src/features/categories/categories.service";
 
 test("Games keep the speed bonus by default", () => {
   assert.equal(Game.build().speedBonusEnabled, true);

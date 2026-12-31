@@ -1,15 +1,15 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
+import { db } from "../src/db";
 import {
-  db,
   Game,
   Player,
   Team,
   PairRequest,
   TeamAnswer,
   GameQuestion,
-} from "../src/db";
-import { snapshot } from "../src/services";
+} from "../src/features/games/games.models";
+import { snapshot } from "../src/features/games/games.service";
 
 test("Players cannot see hidden partner options after question closure or reconnection", async (t) => {
   const game = Game.build({

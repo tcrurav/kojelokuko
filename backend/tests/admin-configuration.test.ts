@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { administratorConfiguration } from "../src/administration";
+import { administratorConfiguration } from "../src/features/administration/administration.service";
 
 test("Invalid admin settings identify the affected fields without exposing values", () => {
   assert.equal(administratorConfiguration({}), null);

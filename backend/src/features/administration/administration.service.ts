@@ -3,16 +3,22 @@ import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { Op, Transaction } from "sequelize";
 import { z } from "zod";
-import { db, Teacher, Entity } from "./db";
-import { requireThat } from "./domain";
+import { db } from "../../db";
+import { Teacher } from "../auth/auth.models";
+import { requireThat } from "../../domain";
 
 export const accountEvents = new EventEmitter();
+
 export const accountFields = ["id", "name", "email", "role", "isActive"];
-export function requireActiveAccount(account: Entity | null) {
+
+export function requireActiveAccount(
+  account: InstanceType<typeof Teacher> | null,
+) {
   requireThat(account && !account.deletedAt, "unauthorized", 401);
   requireThat(account.isActive, "account_disabled", 403);
   return account;
 }
+
 export async function requireAdministrator(
   id: number,
   transaction?: Transaction,
@@ -23,6 +29,7 @@ export async function requireAdministrator(
   requireThat(account.role === "admin", "forbidden", 403);
   return account;
 }
+
 export async function listTeachers(
   adminId: number,
   search: string,
@@ -49,6 +56,7 @@ export async function listTeachers(
   });
   return { teachers: result.rows, total: result.count, page };
 }
+
 export async function changeTeacher(
   adminId: number,
   id: number,
@@ -89,6 +97,7 @@ export async function changeTeacher(
 }
 
 // No default password and no elevation through public registration.
+
 export function administratorConfiguration(env: NodeJS.ProcessEnv) {
   if (!env.ADMIN_EMAIL && !env.ADMIN_PASSWORD) return null;
   const config = z
@@ -127,6 +136,7 @@ export function administratorConfiguration(env: NodeJS.ProcessEnv) {
   }
   return config.data;
 }
+
 export async function ensureAdministrator() {
   const config = administratorConfiguration(process.env);
   if (!config) return;
